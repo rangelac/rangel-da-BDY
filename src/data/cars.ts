@@ -16,12 +16,18 @@ export interface CarPaintProfile {
   mode: 'chromatic' | 'light-neutral' | 'dark-neutral';
   /** Base hue (0-360) for chromatic base photos */
   baseHue?: number;
-  /** Hue tolerance in degrees (default 48) */
+  /** Hue tolerance in degrees (default 42) */
   hueRange?: number;
   /** Minimum HSV saturation (0-1) to treat pixel as body paint */
   minSat?: number;
+  /** Minimum absolute RGB chroma (max-min)/255 for chromatic mode */
+  minChroma?: number;
+  /** Typical body-panel luminance of the base photo */
+  baseLum?: number;
   /** Approximate wheel boxes [cx, cy, rx, ry] in normalized 0..1 image coords */
   wheelBoxes?: [number, number, number, number][];
+  /** Smooth elliptical cabin window guard [cx, cy, rx, ry] in normalized 0..1 coords */
+  glassBox?: [number, number, number, number];
 }
 
 export interface BydCarModel {
@@ -75,8 +81,14 @@ export const BYD_CARS: BydCarModel[] = [
     paintProfile: {
       mode: 'chromatic',
       baseHue: 68,
-      hueRange: 45,
-      minSat: 0.22,
+      hueRange: 42,
+      minSat: 0.26,
+      minChroma: 0.12,
+      baseLum: 0.58,
+      wheelBoxes: [
+        [0.51, 0.67, 0.1, 0.19],
+        [0.85, 0.61, 0.08, 0.16],
+      ],
     },
     specs: {
       power: '75 cv',
@@ -129,10 +141,12 @@ export const BYD_CARS: BydCarModel[] = [
     image: '/cars/dolphin.png',
     paintProfile: {
       mode: 'light-neutral',
+      baseLum: 0.56,
       wheelBoxes: [
-        [0.44, 0.69, 0.09, 0.19],
-        [0.86, 0.63, 0.08, 0.16],
+        [0.43, 0.69, 0.1, 0.19],
+        [0.87, 0.63, 0.08, 0.16],
       ],
+      glassBox: [0.52, 0.31, 0.28, 0.13],
     },
     specs: {
       power: '95 cv (GS) a 204 cv (Plus)',
@@ -185,9 +199,16 @@ export const BYD_CARS: BydCarModel[] = [
     image: '/cars/yuan-pro.webp',
     paintProfile: {
       mode: 'chromatic',
-      baseHue: 196,
-      hueRange: 45,
-      minSat: 0.22,
+      baseHue: 197,
+      hueRange: 38,
+      minSat: 0.36,
+      minChroma: 0.085,
+      baseLum: 0.23,
+      wheelBoxes: [
+        [0.56, 0.72, 0.11, 0.22],
+        [0.88, 0.65, 0.09, 0.19],
+      ],
+      glassBox: [0.56, 0.26, 0.26, 0.14],
     },
     specs: {
       power: '177 cv',
@@ -236,8 +257,14 @@ export const BYD_CARS: BydCarModel[] = [
     paintProfile: {
       mode: 'chromatic',
       baseHue: 204,
-      hueRange: 42,
-      minSat: 0.25,
+      hueRange: 38,
+      minSat: 0.34,
+      minChroma: 0.13,
+      baseLum: 0.38,
+      wheelBoxes: [
+        [0.6, 0.67, 0.1, 0.19],
+        [0.83, 0.61, 0.08, 0.16],
+      ],
     },
     specs: {
       power: '204 cv',
@@ -287,12 +314,15 @@ export const BYD_CARS: BydCarModel[] = [
     paintProfile: {
       mode: 'chromatic',
       baseHue: 208,
-      hueRange: 45,
-      minSat: 0.14,
+      hueRange: 40,
+      minSat: 0.16,
+      minChroma: 0.055,
+      baseLum: 0.46,
       wheelBoxes: [
-        [0.54, 0.67, 0.09, 0.20],
-        [0.86, 0.62, 0.07, 0.17],
+        [0.52, 0.66, 0.1, 0.2],
+        [0.88, 0.61, 0.07, 0.17],
       ],
+      glassBox: [0.54, 0.33, 0.26, 0.1],
     },
     specs: {
       power: '531 cv',
@@ -340,10 +370,12 @@ export const BYD_CARS: BydCarModel[] = [
     image: '/cars/sealion-7.webp',
     paintProfile: {
       mode: 'dark-neutral',
+      baseLum: 0.22,
       wheelBoxes: [
-        [0.53, 0.70, 0.10, 0.20],
-        [0.81, 0.67, 0.08, 0.17],
+        [0.53, 0.7, 0.11, 0.21],
+        [0.82, 0.67, 0.08, 0.17],
       ],
+      glassBox: [0.55, 0.3, 0.25, 0.12],
     },
     specs: {
       power: '531 cv',
@@ -391,10 +423,12 @@ export const BYD_CARS: BydCarModel[] = [
     image: '/cars/tan.png',
     paintProfile: {
       mode: 'dark-neutral',
+      baseLum: 0.2,
       wheelBoxes: [
-        [0.45, 0.65, 0.10, 0.19],
-        [0.85, 0.60, 0.08, 0.16],
+        [0.45, 0.66, 0.11, 0.2],
+        [0.85, 0.6, 0.08, 0.16],
       ],
+      glassBox: [0.54, 0.32, 0.26, 0.11],
     },
     specs: {
       power: '517 cv',
@@ -442,10 +476,12 @@ export const BYD_CARS: BydCarModel[] = [
     image: '/cars/han.png',
     paintProfile: {
       mode: 'dark-neutral',
+      baseLum: 0.22,
       wheelBoxes: [
-        [0.62, 0.64, 0.09, 0.19],
-        [0.88, 0.59, 0.07, 0.16],
+        [0.61, 0.65, 0.1, 0.2],
+        [0.88, 0.59, 0.08, 0.16],
       ],
+      glassBox: [0.56, 0.29, 0.25, 0.11],
     },
     specs: {
       power: '517 cv',
@@ -493,10 +529,12 @@ export const BYD_CARS: BydCarModel[] = [
     image: '/cars/king.png',
     paintProfile: {
       mode: 'light-neutral',
+      baseLum: 0.54,
       wheelBoxes: [
-        [0.48, 0.67, 0.09, 0.18],
+        [0.47, 0.68, 0.1, 0.19],
         [0.89, 0.63, 0.08, 0.16],
       ],
+      glassBox: [0.56, 0.32, 0.27, 0.11],
     },
     specs: {
       power: '209 cv (GL) a 235 cv (GS)',
@@ -550,9 +588,16 @@ export const BYD_CARS: BydCarModel[] = [
     image: '/cars/atto-2.webp',
     paintProfile: {
       mode: 'chromatic',
-      baseHue: 198,
-      hueRange: 44,
-      minSat: 0.24,
+      baseHue: 199,
+      hueRange: 38,
+      minSat: 0.34,
+      minChroma: 0.1,
+      baseLum: 0.28,
+      wheelBoxes: [
+        [0.53, 0.7, 0.1, 0.21],
+        [0.85, 0.64, 0.08, 0.18],
+      ],
+      glassBox: [0.54, 0.26, 0.25, 0.13],
     },
     specs: {
       power: '177 cv (GL) a 197 cv (GS)',
@@ -608,8 +653,15 @@ export const BYD_CARS: BydCarModel[] = [
     paintProfile: {
       mode: 'chromatic',
       baseHue: 214,
-      hueRange: 44,
-      minSat: 0.18,
+      hueRange: 38,
+      minSat: 0.22,
+      minChroma: 0.075,
+      baseLum: 0.35,
+      wheelBoxes: [
+        [0.41, 0.67, 0.1, 0.19],
+        [0.84, 0.61, 0.08, 0.16],
+      ],
+      glassBox: [0.54, 0.3, 0.25, 0.11],
     },
     specs: {
       power: '223 cv (GL) a 235 cv (GS)',
@@ -664,10 +716,12 @@ export const BYD_CARS: BydCarModel[] = [
     image: '/cars/song-plus.webp',
     paintProfile: {
       mode: 'light-neutral',
+      baseLum: 0.76,
       wheelBoxes: [
-        [0.55, 0.66, 0.09, 0.19],
-        [0.86, 0.61, 0.08, 0.16],
+        [0.54, 0.67, 0.1, 0.2],
+        [0.86, 0.61, 0.08, 0.17],
       ],
+      glassBox: [0.54, 0.29, 0.26, 0.12],
     },
     specs: {
       power: '235 cv (DM-i) a 324 cv (Premium AWD)',
@@ -722,10 +776,12 @@ export const BYD_CARS: BydCarModel[] = [
     image: '/cars/shark.webp',
     paintProfile: {
       mode: 'light-neutral',
+      baseLum: 0.78,
       wheelBoxes: [
-        [0.44, 0.66, 0.10, 0.20],
-        [0.88, 0.61, 0.08, 0.17],
+        [0.44, 0.67, 0.11, 0.21],
+        [0.89, 0.61, 0.09, 0.18],
       ],
+      glassBox: [0.54, 0.26, 0.25, 0.12],
     },
     specs: {
       power: '437 cv',
@@ -774,10 +830,12 @@ export const BYD_CARS: BydCarModel[] = [
     image: '/cars/atto-8.webp',
     paintProfile: {
       mode: 'light-neutral',
+      baseLum: 0.7,
       wheelBoxes: [
-        [0.45, 0.69, 0.10, 0.19],
-        [0.84, 0.65, 0.08, 0.16],
+        [0.44, 0.7, 0.11, 0.2],
+        [0.84, 0.65, 0.09, 0.17],
       ],
+      glassBox: [0.53, 0.29, 0.27, 0.12],
     },
     specs: {
       power: '488 cv',

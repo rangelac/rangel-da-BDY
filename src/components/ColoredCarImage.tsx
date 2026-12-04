@@ -66,18 +66,39 @@ function hueDistance(a: number, b: number): number {
   return d > 180 ? 360 - d : d;
 }
 
-function isInsideWheelBox(
+function getWheelKeepFactor(
   nx: number,
   ny: number,
   boxes?: [number, number, number, number][]
-): boolean {
-  if (!boxes) return false;
+): number {
+  if (!boxes || boxes.length === 0) return 1;
+  let keep = 1;
   for (const [cx, cy, rx, ry] of boxes) {
     const dx = (nx - cx) / rx;
     const dy = (ny - cy) / ry;
-    if (dx * dx + dy * dy <= 1) return true;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const localKeep = smoothstep(0.84, 1.18, dist);
+    if (localKeep < keep) keep = localKeep;
   }
-  return false;
+  return keep;
+}
+
+function getGlassKeepFactor(
+  nx: number,
+  ny: number,
+  glassBox: [number, number, number, number] | undefined,
+  lum: number
+): number {
+  if (!glassBox) return 1;
+  const [cx, cy, rx, ry] = glassBox;
+  const dx = (nx - cx) / rx;
+  const dy = (ny - cy) / ry;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  // Protect cabin glass interior smoothly (especially darker/reflection areas)
+  const insideGlass = 1 - smoothstep(0.75, 1.12, dist);
+  if (insideGlass <= 0.01) return 1;
+  const tintStrength = lum < 0.72 ? 0.88 : 0.45;
+  return 1 - insideGlass * tintStrength;
 }
 
 function recolorAutomotiveCanvas(
@@ -103,10 +124,12 @@ function recolorAutomotiveCanvas(
 
   const isTargetBlack = targetL < 0.16;
   const isTargetWhite = targetL > 0.85 && targetS < 0.15;
+  const isTargetPastel = targetL >= 0.6 && !isTargetWhite;
 
   const baseHue = profile.baseHue ?? 200;
-  const hueRange = profile.hueRange ?? 45;
-  const minSat = profile.minSat ?? 0.2;
+  const hueRange = profile.hueRange ?? 42;
+  const minSat = profile.minSat ?? 0.22;
+  const minChroma = profile.minChroma ?? 0.08;
 
   for (let i = 0; i < data.length; i += 4) {
     const a = data[i + 3];
@@ -116,6 +139,9 @@ function recolorAutomotiveCanvas(
     const g = data[i + 1];
     const b = data[i + 2];
 
+    const maxC = Math.max(r, g, b);
+    const minC = Math.min(r, g, b);
+    const chroma = (maxC - minC) / 255;
     const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
     const pxIdx = i / 4;
@@ -124,15 +150,16 @@ function recolorAutomotiveCanvas(
     const nx = x / w;
     const ny = y / h;
 
-    // Skip ground shadow below the car
-    if (ny > 0.82 && lum < 0.36) continue;
-
-    // Protect red taillights / reflectors & bright blue DRL accents
+    // Protect red taillights / reflectors & bright blue LED accents on neutral cars
     if (r > 125 && r - g > 42 && r - b > 42) continue;
     if (profile.mode !== 'chromatic' && b > 170 && b - r > 52 && lum > 0.42) continue;
 
-    // Protect wheel rims & tires in neutral modes
-    if (isInsideWheelBox(nx, ny, profile.wheelBoxes)) continue;
+    // Soft-feathered protection for wheels/tires & cabin windows (no harsh seams)
+    const wheelKeep = getWheelKeepFactor(nx, ny, profile.wheelBoxes);
+    if (wheelKeep <= 0.02) continue;
+
+    const glassKeep = getGlassKeepFactor(nx, ny, profile.glassBox, lum);
+    if (glassKeep <= 0.02) continue;
 
     const [hsvH, hsvS] = rgbToHsv(r, g, b);
 
@@ -141,53 +168,58 @@ function recolorAutomotiveCanvas(
 
     if (profile.mode === 'chromatic') {
       const hDist = hueDistance(hsvH, baseHue);
-      const hueWeight = 1 - smoothstep(hueRange * 0.6, hueRange, hDist);
-      const satWeight = smoothstep(minSat * 0.65, minSat, hsvS);
-      mask = hueWeight * satWeight;
-      shade = clamp(lum / 0.54, 0.12, 1.35);
+      const hueWeight = 1 - smoothstep(hueRange * 0.55, hueRange, hDist);
+      const satWeight = smoothstep(minSat * 0.6, minSat, hsvS);
+      const chromaWeight = smoothstep(minChroma * 0.55, minChroma, chroma);
+      const darkGuard = smoothstep(0.05, 0.11, lum);
+      mask = hueWeight * satWeight * chromaWeight * darkGuard * wheelKeep * glassKeep;
+      shade = clamp(lum / (profile.baseLum ?? 0.45), 0.18, 1.45);
     } else if (profile.mode === 'light-neutral') {
-      const lumWeight = smoothstep(0.36, 0.56, lum);
-      const neutralWeight = 1 - smoothstep(0.18, 0.34, hsvS);
-      // Softly protect bright windshield sky reflections near top center
-      const glassGuard = ny < 0.34 && nx > 0.28 && nx < 0.78 && lum < 0.64 ? 0.25 : 1;
-      mask = lumWeight * neutralWeight * glassGuard;
-      shade = clamp((lum - 0.26) / 0.6, 0.14, 1.3);
+      const lumWeight = smoothstep(0.38, 0.56, lum);
+      const neutralWeight = 1 - smoothstep(0.16, 0.3, hsvS);
+      mask = lumWeight * neutralWeight * wheelKeep * glassKeep;
+      const denom = Math.max(0.25, (profile.baseLum ?? 0.65) - 0.18);
+      shade = clamp((lum - 0.25) / denom, 0.18, 1.35);
     } else {
       // dark-neutral (e.g. Tan, Han, Sealion 7)
-      const bodyBand = smoothstep(0.08, 0.17, lum) * (1 - smoothstep(0.72, 0.88, lum));
-      const neutralWeight = 1 - smoothstep(0.2, 0.38, hsvS);
-      // Protect dark cabin glass & lower tire/grille blacks
-      const glassGuard = ny < 0.37 && nx > 0.28 && nx < 0.82 && lum < 0.42 ? 0.2 : 1;
-      const lowerTrimGuard = ny > 0.72 && lum < 0.18 ? 0.25 : 1;
-      mask = bodyBand * neutralWeight * glassGuard * lowerTrimGuard;
-      shade = clamp((lum - 0.06) / 0.38, 0.18, 1.32);
+      const bodyBand = smoothstep(0.1, 0.19, lum) * (1 - smoothstep(0.72, 0.88, lum));
+      const neutralWeight = 1 - smoothstep(0.18, 0.34, hsvS);
+      mask = bodyBand * neutralWeight * wheelKeep * glassKeep;
+      const denom = Math.max(0.2, (profile.baseLum ?? 0.22) * 1.45);
+      shade = clamp((lum - 0.08) / denom, 0.2, 1.4);
     }
 
     if (mask < 0.02) continue;
 
-    // Metallic automotive clearcoat shading curve
+    const spec = Math.pow(clamp(shade - 0.84, 0, 1), 1.5);
     let nr: number;
     let ng: number;
     let nb: number;
 
     if (isTargetBlack) {
-      const darkCurve = Math.pow(shade, 1.35) * 0.48;
-      const spec = Math.pow(clamp(shade - 0.82, 0, 1), 1.4) * 145;
-      nr = tr * darkCurve + spec + 10;
-      ng = tg * darkCurve + spec + 12;
-      nb = tb * darkCurve + spec + 16;
+      const darkCurve = 0.25 + Math.pow(shade, 1.3) * 0.55;
+      const s = spec * 130;
+      nr = tr * darkCurve + s;
+      ng = tg * darkCurve + s;
+      nb = tb * darkCurve + s + 4;
     } else if (isTargetWhite) {
-      const whiteCurve = 0.54 + shade * 0.46;
-      const spec = Math.pow(clamp(shade - 0.85, 0, 1), 1.5) * 45;
-      nr = tr * whiteCurve + spec;
-      ng = tg * whiteCurve + spec;
-      nb = tb * whiteCurve + spec;
+      const whiteCurve = 0.58 + clamp(shade, 0, 1.15) * 0.42;
+      const s = spec * 45;
+      nr = tr * whiteCurve + s;
+      ng = tg * whiteCurve + s;
+      nb = tb * whiteCurve + s;
+    } else if (isTargetPastel) {
+      const pastelCurve = 0.42 + clamp(shade, 0, 1.2) * 0.62;
+      const s = spec * 75;
+      nr = tr * pastelCurve + s;
+      ng = tg * pastelCurve + s;
+      nb = tb * pastelCurve + s;
     } else {
-      const baseCurve = 0.22 + shade * 0.88;
-      const spec = Math.pow(clamp(shade - 0.84, 0, 1), 1.5) * 120;
-      nr = tr * baseCurve + spec;
-      ng = tg * baseCurve + spec;
-      nb = tb * baseCurve + spec;
+      const baseCurve = 0.26 + clamp(shade, 0, 1.25) * 0.82;
+      const s = spec * 110;
+      nr = tr * baseCurve + s;
+      ng = tg * baseCurve + s;
+      nb = tb * baseCurve + s;
     }
 
     data[i] = Math.round(clamp(r * (1 - mask) + nr * mask, 0, 255));
@@ -208,7 +240,7 @@ export function ColoredCarImage({
   className = '',
   loading = 'lazy',
 }: ColoredCarImageProps) {
-  const cacheKey = `${src}::${colorHex}`;
+  const cacheKey = `v2::${src}::${colorHex}`;
   const [renderedSrc, setRenderedSrc] = useState<string>(() => {
     if (isDefaultColor) return src;
     return recolorCache.get(cacheKey) || src;
