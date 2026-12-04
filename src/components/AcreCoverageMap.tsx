@@ -1,38 +1,61 @@
-import { useMemo, useState } from 'react';
-import { CheckCircle2, MapPin, MessageCircle, Navigation, Search, Truck } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import {
-  ACRE_BORDER_COORDS,
+  CheckCircle2,
+  Layers,
+  MapPin,
+  Maximize2,
+  MessageCircle,
+  Minus,
+  Navigation,
+  Plus,
+  Search,
+  Truck,
+} from 'lucide-react';
+import acreGeoJsonRaw from '../data/acreGeoJson.json';
+import {
   ACRE_MUNICIPALITIES,
   ACRE_REGIONS,
-  BR_317_COORDS,
-  BR_364_COORDS,
-  projectAcreCoords,
   type AcreMunicipality,
   type AcreRegionId,
 } from '../data/acreMunicipalities';
 import { buildWhatsAppUrl, handleWhatsAppLeadClick } from '../lib/whatsapp';
 
-function coordsToSvgPoints(coords: [number, number][]): string {
-  return coords
-    .map(([lat, lon]) => {
-      const { x, y } = projectAcreCoords(lat, lon);
-      return `${x},${y}`;
-    })
-    .join(' ');
+interface AcreFeatureProps {
+  codarea: string;
+  name: string;
+  cityId: string;
 }
+
+const ACRE_GEOJSON = acreGeoJsonRaw as FeatureCollection<Geometry, AcreFeatureProps>;
+
+const CITY_BY_ID = new Map<string, AcreMunicipality>(
+  ACRE_MUNICIPALITIES.map((c) => [c.id, c])
+);
+
+type BaseLayerMode = 'satellite' | 'dark';
 
 export function AcreCoverageMap() {
   const [selectedCityId, setSelectedCityId] = useState<string>('rio-branco');
   const [activeRegion, setActiveRegion] = useState<AcreRegionId | 'ALL'>('ALL');
   const [citySearch, setCitySearch] = useState('');
+  const [baseMode, setBaseMode] = useState<BaseLayerMode>('satellite');
 
-  const borderPoints = useMemo(() => coordsToSvgPoints(ACRE_BORDER_COORDS), []);
-  const br364Points = useMemo(() => coordsToSvgPoints(BR_364_COORDS), []);
-  const br317Points = useMemo(() => coordsToSvgPoints(BR_317_COORDS), []);
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const geoLayerRef = useRef<L.GeoJSON | null>(null);
+  const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const satGroupRef = useRef<L.LayerGroup | null>(null);
+  const darkLayerRef = useRef<L.TileLayer | null>(null);
+  const fullBoundsRef = useRef<L.LatLngBounds | null>(null);
+  const featureLayersRef = useRef<Map<string, L.Path>>(new Map());
+  const isInitialRegionEffect = useRef(true);
+  const isInitialCityEffect = useRef(true);
 
   const selectedCity: AcreMunicipality = useMemo(
-    () =>
-      ACRE_MUNICIPALITIES.find((c) => c.id === selectedCityId) || ACRE_MUNICIPALITIES[0],
+    () => CITY_BY_ID.get(selectedCityId) || ACRE_MUNICIPALITIES[0],
     [selectedCityId]
   );
 
@@ -53,6 +76,276 @@ export function AcreCoverageMap() {
 
   const regionStyle = ACRE_REGIONS[selectedCity.regionId];
 
+  // 1. Initialize Leaflet Map once
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    if (!container || mapRef.current) return;
+
+    const map = L.map(container, {
+      zoomControl: false,
+      attributionControl: true,
+      minZoom: 5,
+      maxZoom: 12,
+      scrollWheelZoom: false,
+    });
+    map.attributionControl.setPrefix(false);
+    mapRef.current = map;
+
+    // Satellite base + dark carto labels (matching dark-Amazon satellite aesthetic)
+    const esriSat = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {
+        attribution: 'Esri • IBGE',
+        className: 'acre-satellite-tiles',
+        maxZoom: 14,
+      }
+    );
+    const cartoLabels = L.tileLayer(
+      'https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',
+      {
+        subdomains: 'abcd',
+        maxZoom: 14,
+        opacity: 0.9,
+      }
+    );
+    const satGroup = L.layerGroup([esriSat, cartoLabels]).addTo(map);
+    satGroupRef.current = satGroup;
+
+    // Dark CartoDB fallback/toggle layer
+    const darkBase = L.tileLayer(
+      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+      {
+        attribution: 'CARTO • IBGE',
+        subdomains: 'abcd',
+        className: 'acre-dark-tiles',
+        maxZoom: 14,
+      }
+    );
+    darkLayerRef.current = darkBase;
+
+    // Official IBGE 22-Municipality GeoJSON Layer
+    const geoLayer = L.geoJSON(ACRE_GEOJSON, {
+      style: (feature) => {
+        const cityId = feature?.properties?.cityId;
+        const city = cityId ? CITY_BY_ID.get(cityId) : undefined;
+        const color = city ? ACRE_REGIONS[city.regionId].color : '#00C6FF';
+        const isSelected = cityId === 'rio-branco';
+        return {
+          color: isSelected ? '#FFFFFF' : color,
+          weight: isSelected ? 2.5 : 1.4,
+          opacity: isSelected ? 0.95 : 0.8,
+          fillColor: color,
+          fillOpacity: isSelected ? 0.34 : 0.16,
+        };
+      },
+      onEachFeature: (feature: Feature<Geometry, AcreFeatureProps>, layer) => {
+        const cityId = feature.properties.cityId;
+        const city = CITY_BY_ID.get(cityId);
+        if (city && layer instanceof L.Path) {
+          featureLayersRef.current.set(cityId, layer);
+        }
+
+        const labelHtml = city
+          ? `<div style="font-size:12px;line-height:1.35;">
+               <strong style="color:#fff;">${city.name} – AC</strong><br/>
+               <span style="color:#67E8F9;font-size:11px;">${city.regionName}</span>
+               <span style="color:#94A3B8;font-size:11px;"> • ${city.distanceFromCapital}</span>
+             </div>`
+          : `<strong>${feature.properties.name}</strong>`;
+
+        layer.bindTooltip(labelHtml, {
+          sticky: true,
+          direction: 'top',
+          offset: [0, -8],
+          className: 'acre-map-tooltip',
+        });
+
+        layer.on({
+          click: () => {
+            if (cityId) setSelectedCityId(cityId);
+          },
+          mouseover: (e) => {
+            const target = e.target as L.Path;
+            target.setStyle({
+              weight: 2.6,
+              fillOpacity: 0.38,
+              color: '#00C6FF',
+            });
+            target.bringToFront();
+          },
+          mouseout: () => {
+            // Re-apply current state styling via custom event/state sync
+            geoLayer.resetStyle();
+          },
+        });
+      },
+    }).addTo(map);
+    geoLayerRef.current = geoLayer;
+
+    // Markers layer on top of polygons
+    const markersLayer = L.layerGroup().addTo(map);
+    markersLayerRef.current = markersLayer;
+
+    const bounds = geoLayer.getBounds();
+    fullBoundsRef.current = bounds;
+    map.fitBounds(bounds, { padding: [18, 18] });
+
+    return () => {
+      featureLayersRef.current.clear();
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // 2. Switch Base Tile Layer (Satélite vs Mapa Escuro)
+  useEffect(() => {
+    const map = mapRef.current;
+    const satGroup = satGroupRef.current;
+    const darkLayer = darkLayerRef.current;
+    if (!map || !satGroup || !darkLayer) return;
+
+    if (baseMode === 'satellite') {
+      if (map.hasLayer(darkLayer)) map.removeLayer(darkLayer);
+      if (!map.hasLayer(satGroup)) satGroup.addTo(map);
+    } else {
+      if (map.hasLayer(satGroup)) map.removeLayer(satGroup);
+      if (!map.hasLayer(darkLayer)) darkLayer.addTo(map);
+    }
+  }, [baseMode]);
+
+  // 3. Sync polygon styles & 22 city markers whenever selectedCityId or activeRegion changes
+  useEffect(() => {
+    const geoLayer = geoLayerRef.current;
+    const markersLayer = markersLayerRef.current;
+    if (!geoLayer || !markersLayer) return;
+
+    geoLayer.eachLayer((layer) => {
+      const geoFeature = (layer as L.GeoJSON & { feature?: Feature<Geometry, AcreFeatureProps> })
+        .feature;
+      const cityId = geoFeature?.properties?.cityId;
+      const city = cityId ? CITY_BY_ID.get(cityId) : undefined;
+      if (!city || !(layer instanceof L.Path)) return;
+
+      const color = ACRE_REGIONS[city.regionId].color;
+      const isSelected = city.id === selectedCityId;
+      const isInRegion = activeRegion === 'ALL' || city.regionId === activeRegion;
+
+      layer.setStyle({
+        color: isSelected ? '#FFFFFF' : color,
+        weight: isSelected ? 2.8 : isInRegion ? 1.5 : 0.9,
+        opacity: isSelected ? 1 : isInRegion ? 0.85 : 0.3,
+        fillColor: color,
+        fillOpacity: isSelected ? 0.42 : isInRegion ? 0.2 : 0.05,
+      });
+
+      if (isSelected) {
+        layer.bringToFront();
+      }
+    });
+
+    // Rebuild crisp circle markers so pin highlight & region dimming stay exact
+    markersLayer.clearLayers();
+    for (const city of ACRE_MUNICIPALITIES) {
+      const isSelected = city.id === selectedCityId;
+      const isInRegion = activeRegion === 'ALL' || city.regionId === activeRegion;
+      const color = ACRE_REGIONS[city.regionId].color;
+
+      if (isSelected || city.isCapital) {
+        L.circleMarker([city.lat, city.lon], {
+          radius: isSelected ? 13 : 10,
+          color: isSelected ? '#00C6FF' : color,
+          weight: 1.5,
+          opacity: 0.7,
+          fillColor: isSelected ? '#00C6FF' : color,
+          fillOpacity: 0.22,
+          interactive: false,
+        }).addTo(markersLayer);
+      }
+
+      const pin = L.circleMarker([city.lat, city.lon], {
+        radius: isSelected ? 7.5 : city.isCapital ? 6.5 : 5,
+        color: '#070B12',
+        weight: 2,
+        opacity: isInRegion || isSelected ? 1 : 0.35,
+        fillColor: isSelected ? '#FFFFFF' : color,
+        fillOpacity: isInRegion || isSelected ? 0.95 : 0.35,
+      });
+
+      pin.bindTooltip(
+        `<div style="font-size:12px;line-height:1.35;">
+           <strong style="color:#fff;">${city.name} – AC</strong><br/>
+           <span style="color:#67E8F9;font-size:11px;">${city.regionName}</span>
+           <span style="color:#94A3B8;font-size:11px;"> • ${city.distanceFromCapital}</span>
+         </div>`,
+        {
+          direction: 'top',
+          offset: [0, -8],
+          className: 'acre-map-tooltip',
+        }
+      );
+
+      pin.on('click', () => setSelectedCityId(city.id));
+      pin.addTo(markersLayer);
+    }
+  }, [selectedCityId, activeRegion]);
+
+  // 4. Gently fit map bounds when changing Regional filter
+  useEffect(() => {
+    if (isInitialRegionEffect.current) {
+      isInitialRegionEffect.current = false;
+      return;
+    }
+    const map = mapRef.current;
+    const fullBounds = fullBoundsRef.current;
+    if (!map || !fullBounds) return;
+
+    if (activeRegion === 'ALL') {
+      map.flyToBounds(fullBounds, { padding: [18, 18], duration: 0.7 });
+      return;
+    }
+
+    const regionBounds = L.latLngBounds([]);
+    for (const city of ACRE_MUNICIPALITIES) {
+      if (city.regionId !== activeRegion) continue;
+      const poly = featureLayersRef.current.get(city.id);
+      if (poly && 'getBounds' in poly && typeof (poly as L.Polygon).getBounds === 'function') {
+        regionBounds.extend((poly as L.Polygon).getBounds());
+      } else {
+        regionBounds.extend([city.lat, city.lon]);
+      }
+    }
+    if (regionBounds.isValid()) {
+      map.flyToBounds(regionBounds, { padding: [26, 26], maxZoom: 8, duration: 0.7 });
+    }
+  }, [activeRegion]);
+
+  // 5. Smoothly pan/focus when selecting a municipality (skip initial mount)
+  useEffect(() => {
+    if (isInitialCityEffect.current) {
+      isInitialCityEffect.current = false;
+      return;
+    }
+    const map = mapRef.current;
+    if (!map) return;
+
+    const poly = featureLayersRef.current.get(selectedCity.id);
+    if (poly && 'getBounds' in poly && typeof (poly as L.Polygon).getBounds === 'function') {
+      map.flyToBounds((poly as L.Polygon).getBounds(), {
+        padding: [42, 42],
+        maxZoom: 9,
+        duration: 0.65,
+      });
+    } else {
+      map.flyTo([selectedCity.lat, selectedCity.lon], 8, { duration: 0.65 });
+    }
+  }, [selectedCity]);
+
+  const handleResetView = () => {
+    if (mapRef.current && fullBoundsRef.current) {
+      mapRef.current.flyToBounds(fullBoundsRef.current, { padding: [18, 18], duration: 0.6 });
+    }
+  };
+
   return (
     <section
       id="mapa-acre"
@@ -69,9 +362,9 @@ export function AcreCoverageMap() {
               Do Baixo Acre ao Vale do Juruá: atendimento VIP no seu município
             </h2>
             <p className="mt-2 text-sm sm:text-base text-slate-300">
-              Clique em qualquer cidade no <strong className="text-white">Mapa do Acre</strong>{' '}
-              ou na lista ao lado. Fazemos aprovação de financiamento, avaliação de usado por vídeo e
-              planejamento de entrega para todo o estado.
+              Explore o mapa interativo oficial do Acre por satélite. Clique em qualquer município
+              ou selecione sua cidade ao lado para aprovação online, avaliação de usado por vídeo e
+              entrega combinada.
             </p>
           </div>
         </div>
@@ -103,10 +396,7 @@ export function AcreCoverageMap() {
                     : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
                 }`}
               >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: reg.color }}
-                />
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: reg.color }} />
                 {reg.name}
               </button>
             );
@@ -114,155 +404,78 @@ export function AcreCoverageMap() {
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-          {/* Interactive SVG Acre Map */}
-          <div className="lg:col-span-7 rounded-3xl border border-white/10 bg-[#0B1628] p-4 sm:p-6 shadow-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-slate-400">
-              <span className="font-semibold text-cyan-300">
-                Mapa Interativo do Estado do Acre (22 municípios)
-              </span>
-              <div className="flex items-center gap-4 text-[11px]">
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-0.5 w-4 bg-amber-400 inline-block" /> BR-364
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-0.5 w-4 bg-emerald-400 inline-block" /> BR-317
-                </span>
+          {/* Interactive Leaflet Map (Satellite / Dark + Official IBGE 22 Municipal Borders) */}
+          <div className="lg:col-span-7 rounded-3xl border border-white/10 bg-[#0B1628] p-4 sm:p-5 shadow-2xl">
+            <div className="relative h-[400px] sm:h-[460px] w-full overflow-hidden rounded-2xl border border-white/10 isolate">
+              <div ref={mapContainerRef} className="acre-leaflet-container h-full w-full z-0" />
+
+              {/* Top-left floating badge (like emendas.cartao.in) */}
+              <div className="pointer-events-none absolute left-3 top-3 z-[400] flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#070B12]/85 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md shadow-lg">
+                  <Layers className="h-3.5 w-3.5 text-cyan-400" />
+                  <span>Acre (AC) — 22 municípios</span>
+                </div>
+              </div>
+
+              {/* Top-right floating layer toggle & zoom controls */}
+              <div className="absolute right-3 top-3 z-[400] flex flex-col items-end gap-2">
+                <div className="inline-flex rounded-xl border border-white/15 bg-[#070B12]/85 p-1 backdrop-blur-md shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => setBaseMode('satellite')}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                      baseMode === 'satellite'
+                        ? 'bg-cyan-500 text-slate-950'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    Satélite
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBaseMode('dark')}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                      baseMode === 'dark'
+                        ? 'bg-cyan-500 text-slate-950'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    Escuro
+                  </button>
+                </div>
+
+                <div className="flex flex-col overflow-hidden rounded-xl border border-white/15 bg-[#070B12]/85 backdrop-blur-md shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => mapRef.current?.zoomIn()}
+                    aria-label="Aproximar mapa"
+                    className="flex h-8 w-8 items-center justify-center text-slate-200 hover:bg-white/10 hover:text-white cursor-pointer border-b border-white/10"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => mapRef.current?.zoomOut()}
+                    aria-label="Afastar mapa"
+                    className="flex h-8 w-8 items-center justify-center text-slate-200 hover:bg-white/10 hover:text-white cursor-pointer border-b border-white/10"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetView}
+                    title="Ver todo o Acre"
+                    aria-label="Ver todo o Acre"
+                    className="flex h-8 w-8 items-center justify-center text-cyan-300 hover:bg-white/10 hover:text-cyan-200 cursor-pointer"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div className="relative w-full overflow-hidden rounded-2xl bg-[#070E1A] border border-white/5 p-2">
-              <svg
-                viewBox="0 0 800 460"
-                className="w-full h-auto select-none"
-                role="img"
-                aria-label="Mapa interativo dos 22 municípios do Acre atendidos pelo Rangel da BDY"
-              >
-                <defs>
-                  <radialGradient id="acreMapGlow" cx="55%" cy="55%" r="60%">
-                    <stop offset="0%" stopColor="#00C6FF" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="#070E1A" stopOpacity="0.05" />
-                  </radialGradient>
-                </defs>
-
-                {/* Subtle grid lines */}
-                <g stroke="rgba(255,255,255,0.04)" strokeWidth="1">
-                  <line x1="0" y1="115" x2="800" y2="115" />
-                  <line x1="0" y1="230" x2="800" y2="230" />
-                  <line x1="0" y1="345" x2="800" y2="345" />
-                  <line x1="200" y1="0" x2="200" y2="460" />
-                  <line x1="400" y1="0" x2="400" y2="460" />
-                  <line x1="600" y1="0" x2="600" y2="460" />
-                </g>
-
-                {/* Acre State Shape */}
-                <polygon
-                  points={borderPoints}
-                  fill="url(#acreMapGlow)"
-                  stroke="#00C6FF"
-                  strokeOpacity="0.55"
-                  strokeWidth="2.5"
-                  strokeLinejoin="round"
-                />
-
-                {/* Highway BR-364 */}
-                <polyline
-                  points={br364Points}
-                  fill="none"
-                  stroke="#FBBF24"
-                  strokeOpacity="0.65"
-                  strokeWidth="2.5"
-                  strokeDasharray="6 4"
-                />
-
-                {/* Highway BR-317 */}
-                <polyline
-                  points={br317Points}
-                  fill="none"
-                  stroke="#34D399"
-                  strokeOpacity="0.65"
-                  strokeWidth="2.2"
-                  strokeDasharray="5 4"
-                />
-
-                {/* Labels for neighboring reference */}
-                <text x="115" y="42" fill="#64748B" fontSize="11" fontWeight="600">
-                  VALE DO JURUÁ
-                </text>
-                <text x="580" y="185" fill="#64748B" fontSize="11" fontWeight="600">
-                  BAIXO ACRE
-                </text>
-                <text x="485" y="425" fill="#64748B" fontSize="11" fontWeight="600">
-                  ALTO ACRE
-                </text>
-
-                {/* 22 Municipality Pins */}
-                {ACRE_MUNICIPALITIES.map((city) => {
-                  const { x, y } = projectAcreCoords(city.lat, city.lon);
-                  const isSelected = city.id === selectedCity.id;
-                  const dimmed =
-                    activeRegion !== 'ALL' && city.regionId !== activeRegion && !isSelected;
-                  const pinColor = ACRE_REGIONS[city.regionId].color;
-                  const showLabel =
-                    isSelected ||
-                    city.isCapital ||
-                    [
-                      'cruzeiro-do-sul',
-                      'tarauaca',
-                      'feijo',
-                      'sena-madureira',
-                      'brasileia',
-                      'acrelandia',
-                      'xapuri',
-                      'assis-brasil',
-                      'santa-rosa-do-purus',
-                      'jordao',
-                    ].includes(city.id);
-
-                  return (
-                    <g
-                      key={city.id}
-                      onClick={() => setSelectedCityId(city.id)}
-                      className="cursor-pointer"
-                      style={{ opacity: dimmed ? 0.28 : 1 }}
-                    >
-                      {(isSelected || city.isCapital) && (
-                        <circle
-                          cx={x}
-                          cy={y}
-                          r={isSelected ? 16 : 12}
-                          fill={pinColor}
-                          fillOpacity={isSelected ? 0.25 : 0.14}
-                        />
-                      )}
-                      <circle
-                        cx={x}
-                        cy={y}
-                        r={isSelected ? 8 : city.isCapital ? 7 : 5}
-                        fill={isSelected ? '#FFFFFF' : pinColor}
-                        stroke="#070B12"
-                        strokeWidth="2"
-                      />
-                      {showLabel && (
-                        <text
-                          x={x + (city.id === 'mancio-lima' ? -8 : 9)}
-                          y={y + (city.id === 'epitaciolandia' ? 14 : 4)}
-                          textAnchor={city.id === 'mancio-lima' ? 'end' : 'start'}
-                          fill={isSelected ? '#FFFFFF' : '#CBD5E1'}
-                          fontSize={isSelected ? '12' : '10'}
-                          fontWeight={isSelected || city.isCapital ? '700' : '500'}
-                          className="pointer-events-none"
-                        >
-                          {city.name}
-                        </text>
-                      )}
-                    </g>
-                  );
-                })}
-              </svg>
-            </div>
-
             {/* Selected City Spotlight Card */}
-            <div className="mt-5 rounded-2xl border border-cyan-400/25 bg-[#070B12]/90 p-5">
+            <div className="mt-4 rounded-2xl border border-cyan-400/25 bg-[#070B12]/90 p-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -333,7 +546,7 @@ export function AcreCoverageMap() {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[420px] overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[430px] overflow-y-auto pr-1">
               {visibleCities.map((city) => {
                 const active = city.id === selectedCity.id;
                 const dotColor = ACRE_REGIONS[city.regionId].color;
