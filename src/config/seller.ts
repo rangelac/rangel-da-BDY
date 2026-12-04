@@ -17,6 +17,6 @@ export const SELLER = {
     'https://www.google.com/maps/search/?api=1&query=Raviera+BYD+Rio+Branco+BR+364+4260+Santa+Ines+Rio+Branco+AC',
   mapsEmbedUrl:
     'https://www.google.com/maps?q=BR-364,+4260,+Santa+Ines,+Rio+Branco,+AC&output=embed',
-  siteUrl: 'https://rangelbdy.cartao.in',
+  siteUrl: 'https://rangelbyd.cartao.in',
   heroPortrait: '/images/rangel-hero.png',
 } as const;

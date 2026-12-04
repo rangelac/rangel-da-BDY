@@ -62,7 +62,7 @@ export function Footer() {
           <p className="shrink-0">
             Site oficial:{' '}
             <a href={SELLER.siteUrl} className="text-cyan-400 hover:underline">
-              rangelbdy.cartao.in
+              rangelbyd.cartao.in
             </a>
           </p>
         </div>
