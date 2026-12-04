@@ -18,11 +18,17 @@ import { CarDetailModal } from './components/CarDetailModal';
 
 export function App() {
   const [selectedCar, setSelectedCar] = useState<BydCarModel | null>(null);
+  const [selectedColorIdx, setSelectedColorIdx] = useState<number>(0);
   const [compareIds, setCompareIds] = useState<string[]>(['dolphin-mini', 'song-pro']);
 
   useEffect(() => {
     initTracking();
   }, []);
+
+  const handleOpenCarDetails = (car: BydCarModel, initialColorIdx = 0) => {
+    setSelectedColorIdx(initialColorIdx);
+    setSelectedCar(car);
+  };
 
   const handleToggleCompare = (carId: string) => {
     setCompareIds((prev) => {
@@ -42,12 +48,12 @@ export function App() {
       <Header />
 
       <main className="flex-1">
-        <HeroShowcase onSelectCar={setSelectedCar} />
+        <HeroShowcase onSelectCar={(car) => handleOpenCarDetails(car, 0)} />
         <TrustBar />
         <CatalogSection
           compareIds={compareIds}
           onToggleCompare={handleToggleCompare}
-          onOpenDetails={setSelectedCar}
+          onOpenDetails={handleOpenCarDetails}
         />
         <ModelComparator compareIds={compareIds} onSetCompareIds={setCompareIds} />
         <AcreEconomyCalculator />
@@ -60,7 +66,11 @@ export function App() {
       <Footer />
       <FloatingConcierge />
 
-      <CarDetailModal car={selectedCar} onClose={() => setSelectedCar(null)} />
+      <CarDetailModal
+        car={selectedCar}
+        initialColorIdx={selectedColorIdx}
+        onClose={() => setSelectedCar(null)}
+      />
     </div>
   );
 }

@@ -1,12 +1,14 @@
-import { Check, Eye, GitCompare, MessageCircle, Zap, Fuel } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Eye, Fuel, GitCompare, MessageCircle, Zap } from 'lucide-react';
 import type { BydCarModel } from '../data/cars';
 import { buildWhatsAppUrl, handleWhatsAppLeadClick } from '../lib/whatsapp';
+import { ColoredCarImage } from './ColoredCarImage';
 
 interface CarCardProps {
   car: BydCarModel;
   isCompared: boolean;
   onToggleCompare: (carId: string) => void;
-  onOpenDetails: (car: BydCarModel) => void;
+  onOpenDetails: (car: BydCarModel, initialColorIdx?: number) => void;
 }
 
 export function CarCard({
@@ -15,8 +17,11 @@ export function CarCard({
   onToggleCompare,
   onOpenDetails,
 }: CarCardProps) {
+  const [selectedColorIdx, setSelectedColorIdx] = useState(0);
+  const activeColor = car.colors[selectedColorIdx] || car.colors[0];
+
   const whatsappHref = buildWhatsAppUrl(
-    `Olá Rangel! Tenho interesse no ${car.name} (${car.powertrainLabel}, a partir de ${car.priceFormatted}). Pode me enviar a condição especial e disponibilidade na Raviera BYD Rio Branco?`
+    `Olá Rangel! Tenho interesse no ${car.name} na cor *${activeColor.name}* (${car.powertrainLabel}, a partir de ${car.priceFormatted}). Pode me enviar a condição especial e disponibilidade na Raviera BYD Rio Branco?`
   );
 
   const isEV = car.powertrain === 'EV';
@@ -47,32 +52,48 @@ export function CarCard({
 
           <button
             type="button"
-            onClick={() => onOpenDetails(car)}
+            onClick={() => onOpenDetails(car, selectedColorIdx)}
             className="mt-3 flex h-44 w-full items-center justify-center overflow-hidden cursor-pointer"
             aria-label={`Ver detalhes de ${car.name}`}
           >
-            <img
+            <ColoredCarImage
               src={car.image}
-              alt={car.name}
+              alt={`${car.name} - ${activeColor.name}`}
+              colorHex={activeColor.hex}
+              isDefaultColor={selectedColorIdx === 0}
+              paintProfile={car.paintProfile}
               loading="lazy"
               className="max-h-full w-auto object-contain transition-transform duration-500 group-hover:scale-105"
             />
           </button>
 
-          {/* Color dots preview */}
-          <div className="mt-2 flex items-center justify-between">
+          {/* Interactive color dots */}
+          <div className="mt-2 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              {car.colors.map((color) => (
-                <span
-                  key={color.name}
-                  title={color.name}
-                  className="h-3.5 w-3.5 rounded-full border border-slate-300 shadow-inner"
-                  style={{ backgroundColor: color.hex }}
-                />
-              ))}
+              {car.colors.map((color, idx) => {
+                const isSelected = idx === selectedColorIdx;
+                return (
+                  <button
+                    key={color.name}
+                    type="button"
+                    onClick={() => setSelectedColorIdx(idx)}
+                    title={`Visualizar cor: ${color.name}`}
+                    aria-label={`Selecionar cor ${color.name}`}
+                    className={`h-4 w-4 rounded-full border transition-transform cursor-pointer ${
+                      isSelected
+                        ? 'scale-115 border-cyan-600 ring-2 ring-cyan-500/35'
+                        : 'border-slate-300 hover:scale-110'
+                    }`}
+                    style={{ backgroundColor: color.hex }}
+                  />
+                );
+              })}
+              <span className="ml-1 text-[11px] font-semibold text-slate-600 truncate max-w-[110px]">
+                {activeColor.name}
+              </span>
             </div>
-            <span className="text-[11px] font-medium text-slate-500">
-              {car.bodyStyle} • {car.seats} lugares
+            <span className="text-[11px] font-medium text-slate-500 shrink-0">
+              {car.bodyStyle} • {car.seats} lug.
             </span>
           </div>
         </div>
@@ -134,6 +155,7 @@ export function CarCard({
             onClick={() =>
               handleWhatsAppLeadClick({
                 carName: car.name,
+                carColor: activeColor.name,
                 estimatedValue: car.startingPrice,
                 ctaLocation: 'catalog_card_whatsapp',
               })
@@ -146,7 +168,7 @@ export function CarCard({
 
           <button
             type="button"
-            onClick={() => onOpenDetails(car)}
+            onClick={() => onOpenDetails(car, selectedColorIdx)}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 transition hover:border-slate-900 hover:bg-slate-900 hover:text-white cursor-pointer"
           >
             <Eye className="h-4 w-4 shrink-0" />

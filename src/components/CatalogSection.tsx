@@ -7,7 +7,7 @@ import { buildWhatsAppUrl, handleWhatsAppLeadClick } from '../lib/whatsapp';
 interface CatalogSectionProps {
   compareIds: string[];
   onToggleCompare: (carId: string) => void;
-  onOpenDetails: (car: BydCarModel) => void;
+  onOpenDetails: (car: BydCarModel, initialColorIdx?: number) => void;
 }
 
 type PowertrainFilter = 'ALL' | PowertrainType;
