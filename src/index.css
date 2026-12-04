@@ -74,6 +74,22 @@
   border-top-color: rgba(0, 198, 255, 0.45) !important;
 }
 
+.acre-selected-label {
+  background: rgba(7, 11, 18, 0.96) !important;
+  border: 1.5px solid rgba(0, 198, 255, 0.85) !important;
+  border-radius: 9999px !important;
+  color: #ffffff !important;
+  padding: 5px 12px !important;
+  box-shadow: 0 8px 24px rgba(0, 198, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.6) !important;
+  backdrop-filter: blur(8px);
+  font-family: var(--font-display) !important;
+  white-space: nowrap;
+}
+
+.acre-selected-label::before {
+  border-top-color: rgba(0, 198, 255, 0.85) !important;
+}
+
 .leaflet-container a.leaflet-control-attribution {
   color: rgba(148, 163, 184, 0.85) !important;
 }
