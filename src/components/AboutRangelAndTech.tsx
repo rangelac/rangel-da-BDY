@@ -35,7 +35,7 @@ export function AboutRangelAndTech() {
               <div className="relative mx-auto max-w-xs pt-2">
                 <img
                   src={SELLER.heroPortrait}
-                  alt="Rangel da BDY - Consultor Especialista BYD no Acre"
+                  alt="Rangel da BYD - Consultor Especialista BYD no Acre"
                   className="w-full h-auto object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.45)]"
                 />
               </div>

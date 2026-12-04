@@ -1,5 +1,5 @@
 export const SELLER = {
-  brandName: 'Rangel da BDY',
+  brandName: 'Rangel da BYD',
   legalLabel: 'Consultor Especialista BYD',
   tagline: 'O seu Especialista BYD no Acre',
   dealership: 'Raviera BYD – Rio Branco',

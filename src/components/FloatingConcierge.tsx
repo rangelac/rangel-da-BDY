@@ -93,11 +93,11 @@ export function FloatingConcierge() {
           type="button"
           onClick={() => setOpen((prev) => !prev)}
           className="group flex items-center gap-3 rounded-full bg-[#25D366] p-1.5 pr-5 text-slate-950 shadow-2xl shadow-emerald-600/30 transition hover:scale-[1.03] hover:bg-[#2be06f] cursor-pointer"
-          aria-label="Abrir atendimento WhatsApp com Rangel da BDY"
+          aria-label="Abrir atendimento WhatsApp com Rangel da BYD"
         >
           <img
             src={SELLER.heroPortrait}
-            alt="Rangel da BDY"
+            alt="Rangel da BYD"
             className="h-11 w-11 rounded-full object-cover object-top bg-[#070B12] ring-2 ring-white"
           />
           <div className="text-left leading-tight">

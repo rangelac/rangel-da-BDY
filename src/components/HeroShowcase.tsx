@@ -245,7 +245,7 @@ export function HeroShowcase({ onSelectCar }: HeroShowcaseProps) {
                 <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-b from-cyan-500/25 to-blue-700/20 border border-white/15">
                   <img
                     src={SELLER.heroPortrait}
-                    alt="Rangel da BDY - Consultor Especialista BYD na Raviera Rio Branco"
+                    alt="Rangel da BYD - Consultor Especialista BYD na Raviera Rio Branco"
                     className="h-full w-full object-cover object-top"
                   />
                   <span

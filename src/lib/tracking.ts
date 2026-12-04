@@ -36,7 +36,7 @@ const ATTRIBUTION_KEYS: (keyof AttributionParams)[] = [
   'wbraid',
 ];
 
-const STORAGE_KEY = 'rangel_bdy_attribution_v1';
+const STORAGE_KEY = 'rangel_byd_attribution_v1';
 
 declare global {
   interface Window {

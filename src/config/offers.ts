@@ -19,7 +19,7 @@ export const MONTHLY_OFFER: MonthlyOfferConfig = {
   enabled: true,
   badge: 'CONDIÇÕES DO MÊS • RAVIERA BYD ACRE',
   headline: 'Bônus especial na troca, taxa diferenciada e consulta de pronta entrega para todo o Acre',
-  subheadline: 'Fale direto com o Rangel da BDY e receba a tabela atualizada do mês na hora.',
+  subheadline: 'Fale direto com o Rangel da BYD e receba a tabela atualizada do mês na hora.',
   ctaLabel: 'Consultar Oferta do Mês',
   whatsappMessage:
     'Olá Rangel! Vi a chamada de Condições do Mês no seu site e quero receber as ofertas atualizadas da Raviera BYD Rio Branco.',

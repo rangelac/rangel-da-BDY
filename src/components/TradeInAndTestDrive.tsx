@@ -78,7 +78,7 @@ export function TradeInAndTestDrive() {
         <div className="text-center max-w-2xl mx-auto">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 border border-emerald-200">
             <ShieldCheck className="h-3.5 w-3.5" />
-            ATENDIMENTO DIRETO COM O RANGEL DA BDY
+            ATENDIMENTO DIRETO COM O RANGEL DA BYD
           </span>
           <h2 className="mt-3 font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
             Peça sua proposta ou agende seu Test-Drive em segundos
