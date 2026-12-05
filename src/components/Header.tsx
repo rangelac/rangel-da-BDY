@@ -8,7 +8,7 @@ const NAV_LINKS = [
   { label: 'Comparar', href: '#comparar' },
   { label: 'Parcelas & Economia', href: '#economia' },
   { label: 'Mapa do Acre', href: '#mapa-acre' },
-  { label: 'Troca & Test-Drive', href: '#atendimento' },
+  { label: 'Dúvidas', href: '#duvidas' },
   { label: 'Sobre o Rangel', href: '#sobre' },
 ];
 

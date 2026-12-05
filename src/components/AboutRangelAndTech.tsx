@@ -14,7 +14,7 @@ export function AboutRangelAndTech() {
           {/* Portrait & Instagram Card */}
           <div className="lg:col-span-5">
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#0C1728] to-[#070B12] p-6 pb-0 text-white shadow-2xl">
-              <div className="pointer-events-none absolute -top-12 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-[#00C6FF]/25 blur-3xl" />
+              <div className="pointer-events-none absolute -top-12 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-[#00C6FF]/25 blur-3xl animate-portrait-halo" />
 
               <div className="relative flex items-center justify-between text-xs text-cyan-300 font-bold mb-2">
                 <span className="inline-flex items-center gap-1.5">
@@ -36,7 +36,8 @@ export function AboutRangelAndTech() {
                 <img
                   src={SELLER.heroPortrait}
                   alt="Rangel da BYD - Consultor Especialista BYD no Acre"
-                  className="w-full h-auto object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.45)]"
+                  loading="lazy"
+                  className="w-full h-auto object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.45)] animate-portrait-float"
                 />
               </div>
 

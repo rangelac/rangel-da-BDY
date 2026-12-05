@@ -46,6 +46,44 @@
   animation: pulseGlow 2.6s ease-in-out infinite;
 }
 
+@keyframes portraitFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.022);
+  }
+}
+
+@keyframes portraitHalo {
+  0%, 100% {
+    opacity: 0.22;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(1.05);
+  }
+}
+
+.animate-portrait-float {
+  animation: portraitFloat 4.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-portrait-halo {
+  animation: portraitHalo 4.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-portrait-float,
+  .animate-portrait-halo,
+  .animate-float-slow,
+  .animate-pulse-glow {
+    animation: none !important;
+  }
+}
+
 /* Leaflet Dark Theme Overrides (Acre Interactive Map) */
 .acre-leaflet-container {
   background: #060d18 !important;

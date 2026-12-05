@@ -18,5 +18,5 @@ export const SELLER = {
   mapsEmbedUrl:
     'https://www.google.com/maps?q=BR-364,+4260,+Santa+Ines,+Rio+Branco,+AC&output=embed',
   siteUrl: 'https://rangelbyd.cartao.in',
-  heroPortrait: '/images/rangel-hero.png?v=2',
+  heroPortrait: '/images/rangel-hero.webp?v=3',
 } as const;

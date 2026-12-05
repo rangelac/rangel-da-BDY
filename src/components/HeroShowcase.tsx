@@ -276,14 +276,15 @@ export function HeroShowcase({ initialCarId, onSelectCar }: HeroShowcaseProps) {
               {/* Integrated Rangel Specialist Card */}
               <div className="relative mt-2 flex flex-col sm:flex-row items-center gap-4 rounded-2xl border border-cyan-400/25 bg-[#070C15]/90 p-3.5 sm:p-4 backdrop-blur-md">
                 <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-b from-cyan-500/25 to-blue-700/20 border border-white/15">
+                  <div className="pointer-events-none absolute inset-1 rounded-full bg-cyan-400/30 blur-xl animate-portrait-halo" />
                   <img
                     src={SELLER.heroPortrait}
                     alt="Rangel da BYD - Consultor Especialista BYD na Raviera Rio Branco"
-                    className="h-full w-full object-cover object-top"
+                    className="relative z-10 h-full w-full object-cover object-top animate-portrait-float"
                   />
                   <span
                     title="Online agora no WhatsApp"
-                    className="absolute bottom-1.5 right-1.5 h-3.5 w-3.5 rounded-full bg-[#25D366] ring-2 ring-[#070C15]"
+                    className="absolute bottom-1.5 right-1.5 z-20 h-3.5 w-3.5 rounded-full bg-[#25D366] ring-2 ring-[#070C15]"
                   />
                 </div>
 
