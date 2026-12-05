@@ -18,18 +18,22 @@ const TEST_DRIVE_PERIODS = [
   'Sábado de manhã (08h00 às 11h30)',
 ];
 
-export function TradeInAndTestDrive() {
+interface TradeInAndTestDriveProps {
+  initialCarName?: string;
+}
+
+export function TradeInAndTestDrive({ initialCarName }: TradeInAndTestDriveProps) {
   // Proposal / Trade-in form state
   const [name, setName] = useState('');
   const [city, setCity] = useState('Rio Branco');
-  const [desiredCar, setDesiredCar] = useState('BYD Dolphin Mini');
+  const [desiredCar, setDesiredCar] = useState(initialCarName || 'BYD Dolphin Mini');
   const [profile, setProfile] = useState(BUYER_PROFILES[0]);
   const [tradeInCar, setTradeInCar] = useState('');
   const [downPayment, setDownPayment] = useState('');
 
   // Test-drive form state
   const [tdName, setTdName] = useState('');
-  const [tdCar, setTdCar] = useState('BYD Dolphin Mini');
+  const [tdCar, setTdCar] = useState(initialCarName || 'BYD Dolphin Mini');
   const [tdPeriod, setTdPeriod] = useState(TEST_DRIVE_PERIODS[0]);
   const [tdDate, setTdDate] = useState('');
 

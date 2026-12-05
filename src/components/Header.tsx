@@ -6,7 +6,7 @@ import { buildWhatsAppUrl, handleWhatsAppLeadClick } from '../lib/whatsapp';
 const NAV_LINKS = [
   { label: 'Modelos (14)', href: '#modelos' },
   { label: 'Comparar', href: '#comparar' },
-  { label: 'Economia AC', href: '#economia' },
+  { label: 'Parcelas & Economia', href: '#economia' },
   { label: 'Mapa do Acre', href: '#mapa-acre' },
   { label: 'Troca & Test-Drive', href: '#atendimento' },
   { label: 'Sobre o Rangel', href: '#sobre' },

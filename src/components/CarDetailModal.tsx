@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import {
   BatteryCharging,
   CalendarCheck,
+  Check,
   CheckCircle2,
   CreditCard,
   Gauge,
+  Link2,
   MessageCircle,
   RefreshCw,
   ShieldCheck,
@@ -13,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { BydCarModel } from '../data/cars';
 import { SELLER } from '../config/seller';
+import { buildCarDirectUrl } from '../lib/deepLink';
 import { buildWhatsAppUrl, handleWhatsAppLeadClick } from '../lib/whatsapp';
 
 interface CarDetailModalProps {
@@ -24,10 +27,12 @@ interface CarDetailModalProps {
 export function CarDetailModal({ car, initialColorIdx = 0, onClose }: CarDetailModalProps) {
   const [selectedVersionIdx, setSelectedVersionIdx] = useState(0);
   const [selectedColorIdx, setSelectedColorIdx] = useState(initialColorIdx);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
     setSelectedVersionIdx(0);
     setSelectedColorIdx(initialColorIdx);
+    setCopiedLink(false);
   }, [car?.id, initialColorIdx]);
 
   useEffect(() => {
@@ -150,11 +155,39 @@ export function CarDetailModal({ car, initialColorIdx = 0, onClose }: CarDetailM
 
           {/* Right: Version selector + Specs + 4 WhatsApp CTAs */}
           <div className="lg:col-span-7 p-6 sm:p-7 space-y-5">
-            <div>
-              <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
-                {car.name}
-              </h3>
-              <p className="mt-1 text-sm text-slate-600">{car.tagline}</p>
+            <div className="flex flex-wrap items-start justify-between gap-3 pr-8">
+              <div>
+                <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
+                  {car.name}
+                </h3>
+                <p className="mt-1 text-sm text-slate-600">{car.tagline}</p>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(buildCarDirectUrl(car.slug));
+                    setCopiedLink(true);
+                    window.setTimeout(() => setCopiedLink(false), 2500);
+                  } catch {
+                    // ignore clipboard restrictions
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-cyan-500 hover:bg-cyan-50 hover:text-cyan-800 cursor-pointer"
+                title="Copiar link direto deste modelo para anúncios ou WhatsApp"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <span className="text-emerald-700">Link copiado!</span>
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="h-3.5 w-3.5 text-cyan-600" />
+                    <span>Copiar link direto</span>
+                  </>
+                )}
+              </button>
             </div>
 
             {/* Version Selector */}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   MapPin,
   MessageCircle,
+  Sparkles,
   Zap,
 } from 'lucide-react';
 import { BYD_CARS, type BydCarModel } from '../data/cars';
@@ -14,23 +15,39 @@ import { SELLER } from '../config/seller';
 import { buildWhatsAppUrl, handleWhatsAppLeadClick } from '../lib/whatsapp';
 
 interface HeroShowcaseProps {
+  initialCarId?: string;
   onSelectCar: (car: BydCarModel) => void;
 }
 
-export function HeroShowcase({ onSelectCar }: HeroShowcaseProps) {
-  const featuredCars = BYD_CARS.filter((c) => c.featuredHero);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+export function HeroShowcase({ initialCarId, onSelectCar }: HeroShowcaseProps) {
+  const spotlightCars = useMemo(() => {
+    const base = BYD_CARS.filter((c) => c.featuredHero);
+    if (initialCarId) {
+      const target = BYD_CARS.find((c) => c.id === initialCarId);
+      if (target && !base.some((c) => c.id === target.id)) {
+        return [target, ...base];
+      }
+    }
+    return base;
+  }, [initialCarId]);
+
+  const [activeIndex, setActiveIndex] = useState<number>(() => {
+    if (!initialCarId) return 0;
+    const idx = spotlightCars.findIndex((c) => c.id === initialCarId);
+    return idx >= 0 ? idx : 0;
+  });
+  const [paused, setPaused] = useState<boolean>(Boolean(initialCarId));
 
   useEffect(() => {
-    if (paused || featuredCars.length <= 1) return;
+    if (paused || spotlightCars.length <= 1) return;
     const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % featuredCars.length);
+      setActiveIndex((prev) => (prev + 1) % spotlightCars.length);
     }, 5500);
     return () => window.clearInterval(timer);
-  }, [paused, featuredCars.length]);
+  }, [paused, spotlightCars.length]);
 
-  const activeCar = featuredCars[activeIndex] || BYD_CARS[0];
+  const activeCar = spotlightCars[activeIndex] || BYD_CARS[0];
+  const isDeepLinkedActive = Boolean(initialCarId && activeCar.id === initialCarId);
 
   const carWhatsappHref = buildWhatsAppUrl(
     `Olá Rangel! Vi o ${activeCar.name} (${activeCar.priceFormatted}) em destaque no seu site e quero receber a condição especial da Raviera BYD Rio Branco.`
@@ -45,7 +62,9 @@ export function HeroShowcase({ onSelectCar }: HeroShowcaseProps) {
       id="topo"
       className="relative overflow-hidden bg-[#070B12] text-white pt-8 pb-14 sm:pt-12 sm:pb-20"
       onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      onMouseLeave={() => {
+        if (!initialCarId) setPaused(false);
+      }}
     >
       {/* Background cinematic glows */}
       <div className="pointer-events-none absolute inset-0">
@@ -79,15 +98,27 @@ export function HeroShowcase({ onSelectCar }: HeroShowcaseProps) {
               </h1>
               <p className="max-w-xl text-base sm:text-lg text-slate-300 leading-relaxed">
                 Toda a linha <strong>BYD 0km</strong> com atendimento VIP sem burocracia na{' '}
-                <strong className="text-white">Raviera BYD Rio Branco</strong>. Simule economia,
-                avalie seu usado na troca e fale direto comigo pelo WhatsApp.
+                <strong className="text-white">Raviera BYD Rio Branco</strong>. Simule parcelas e
+                economia, avalie seu usado na troca e fale direto comigo pelo WhatsApp.
               </p>
             </div>
 
             {/* Active Spotlight Car Card */}
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5 backdrop-blur-md">
+            <div
+              className={`rounded-2xl border p-4 sm:p-5 backdrop-blur-md transition-colors ${
+                isDeepLinkedActive
+                  ? 'border-cyan-400/50 bg-cyan-500/[0.07]'
+                  : 'border-white/10 bg-white/[0.04]'
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {isDeepLinkedActive && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300 border border-emerald-400/30">
+                      <Sparkles className="h-3 w-3" />
+                      Oferta selecionada
+                    </span>
+                  )}
                   <span className="rounded-full bg-[#00C6FF]/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 border border-cyan-400/30">
                     {activeCar.powertrainLabel}
                   </span>
@@ -150,7 +181,7 @@ export function HeroShowcase({ onSelectCar }: HeroShowcaseProps) {
                   handleWhatsAppLeadClick({
                     carName: activeCar.name,
                     estimatedValue: activeCar.startingPrice,
-                    ctaLocation: 'hero_primary_car',
+                    ctaLocation: isDeepLinkedActive ? 'hero_deeplink_car' : 'hero_primary_car',
                   })
                 }
                 className="animate-pulse-glow inline-flex items-center justify-center gap-2.5 rounded-2xl bg-[#25D366] px-6 py-4 text-sm sm:text-base font-extrabold text-slate-950 shadow-xl shadow-emerald-500/25 transition hover:bg-[#2ee272] active:scale-[0.98]"
@@ -178,10 +209,10 @@ export function HeroShowcase({ onSelectCar }: HeroShowcaseProps) {
               </a>
 
               <a
-                href="#modelos"
+                href="#economia"
                 className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-white/15 bg-white/5 px-5 py-4 text-sm font-semibold text-white transition hover:bg-white/10"
               >
-                <span>Ver 14 modelos</span>
+                <span>Simular parcelas</span>
                 <ArrowRight className="h-4 w-4" />
               </a>
             </div>
@@ -191,13 +222,16 @@ export function HeroShowcase({ onSelectCar }: HeroShowcaseProps) {
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">
                 Destaques:
               </span>
-              {featuredCars.map((car, index) => {
+              {spotlightCars.map((car, index) => {
                 const isActive = index === activeIndex;
                 return (
                   <button
                     key={car.id}
                     type="button"
-                    onClick={() => setActiveIndex(index)}
+                    onClick={() => {
+                      setPaused(true);
+                      setActiveIndex(index);
+                    }}
                     className={`rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                       isActive
                         ? 'bg-gradient-to-r from-[#00C6FF] to-[#0066FF] text-white shadow-md shadow-cyan-500/25'
@@ -214,7 +248,6 @@ export function HeroShowcase({ onSelectCar }: HeroShowcaseProps) {
           {/* Right Column: Visual Stage with Active Car + Rangel Specialist Card */}
           <div className="lg:col-span-6 relative">
             <div className="relative rounded-3xl border border-white/10 bg-gradient-to-b from-[#0E182A] to-[#080E18] p-4 sm:p-6 shadow-2xl overflow-hidden">
-              {/* Subtle glowing floor under car */}
               <div className="pointer-events-none absolute inset-x-8 bottom-24 h-24 rounded-full bg-[#00C6FF]/20 blur-2xl" />
 
               {/* Car Visual */}
@@ -240,7 +273,7 @@ export function HeroShowcase({ onSelectCar }: HeroShowcaseProps) {
                 </div>
               </div>
 
-              {/* Integrated Rangel Specialist Card (cleanly framed, zero clipping) */}
+              {/* Integrated Rangel Specialist Card */}
               <div className="relative mt-2 flex flex-col sm:flex-row items-center gap-4 rounded-2xl border border-cyan-400/25 bg-[#070C15]/90 p-3.5 sm:p-4 backdrop-blur-md">
                 <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-b from-cyan-500/25 to-blue-700/20 border border-white/15">
                   <img

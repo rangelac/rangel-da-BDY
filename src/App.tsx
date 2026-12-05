@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { BydCarModel } from './data/cars';
-import { initTracking } from './lib/tracking';
+import { SELLER } from './config/seller';
+import { initTracking, trackEvent } from './lib/tracking';
+import { resolveDeepLinkFromUrl } from './lib/deepLink';
 import { OfferTicker } from './components/OfferTicker';
 import { Header } from './components/Header';
 import { HeroShowcase } from './components/HeroShowcase';
@@ -17,13 +19,29 @@ import { FloatingConcierge } from './components/FloatingConcierge';
 import { CarDetailModal } from './components/CarDetailModal';
 
 export function App() {
-  const [selectedCar, setSelectedCar] = useState<BydCarModel | null>(null);
+  const deepLink = useMemo(() => resolveDeepLinkFromUrl(), []);
+  const [selectedCar, setSelectedCar] = useState<BydCarModel | null>(() =>
+    deepLink.car && deepLink.autoOpenModal ? deepLink.car : null
+  );
   const [selectedColorIdx, setSelectedColorIdx] = useState<number>(0);
-  const [compareIds, setCompareIds] = useState<string[]>(['dolphin-mini', 'song-pro']);
+  const [compareIds, setCompareIds] = useState<string[]>(() => {
+    if (deepLink.car && deepLink.car.id !== 'song-pro') {
+      return [deepLink.car.id, 'song-pro'];
+    }
+    return ['dolphin-mini', 'song-pro'];
+  });
 
   useEffect(() => {
     initTracking();
-  }, []);
+    if (deepLink.car) {
+      document.title = `${deepLink.car.name} no Acre | ${SELLER.brandName} • ${SELLER.dealership}`;
+      trackEvent('deep_link_landing', {
+        car_slug: deepLink.car.slug,
+        car_name: deepLink.car.name,
+        auto_open_modal: deepLink.autoOpenModal,
+      });
+    }
+  }, [deepLink]);
 
   const handleOpenCarDetails = (car: BydCarModel, initialColorIdx = 0) => {
     setSelectedColorIdx(initialColorIdx);
@@ -48,7 +66,10 @@ export function App() {
       <Header />
 
       <main className="flex-1">
-        <HeroShowcase onSelectCar={(car) => handleOpenCarDetails(car, 0)} />
+        <HeroShowcase
+          initialCarId={deepLink.car?.id}
+          onSelectCar={(car) => handleOpenCarDetails(car, 0)}
+        />
         <TrustBar />
         <CatalogSection
           compareIds={compareIds}
@@ -56,9 +77,9 @@ export function App() {
           onOpenDetails={handleOpenCarDetails}
         />
         <ModelComparator compareIds={compareIds} onSetCompareIds={setCompareIds} />
-        <AcreEconomyCalculator />
+        <AcreEconomyCalculator initialCarId={deepLink.car?.id} />
         <AcreCoverageMap />
-        <TradeInAndTestDrive />
+        <TradeInAndTestDrive initialCarName={deepLink.car?.name} />
         <AboutRangelAndTech />
         <DealershipLocation />
       </main>
