@@ -10,24 +10,7 @@ export interface CarVersion {
 export interface CarColor {
   name: string;
   hex: string;
-}
-
-export interface CarPaintProfile {
-  mode: 'chromatic' | 'light-neutral' | 'dark-neutral';
-  /** Base hue (0-360) for chromatic base photos */
-  baseHue?: number;
-  /** Hue tolerance in degrees (default 42) */
-  hueRange?: number;
-  /** Minimum HSV saturation (0-1) to treat pixel as body paint */
-  minSat?: number;
-  /** Minimum absolute RGB chroma (max-min)/255 for chromatic mode */
-  minChroma?: number;
-  /** Typical body-panel luminance of the base photo */
-  baseLum?: number;
-  /** Approximate wheel boxes [cx, cy, rx, ry] in normalized 0..1 image coords */
-  wheelBoxes?: [number, number, number, number][];
-  /** Smooth elliptical cabin window guard [cx, cy, rx, ry] in normalized 0..1 coords */
-  glassBox?: [number, number, number, number];
+  image: string;
 }
 
 export interface BydCarModel {
@@ -44,7 +27,6 @@ export interface BydCarModel {
   startingPrice: number;
   priceFormatted: string;
   image: string;
-  paintProfile: CarPaintProfile;
   specs: {
     power: string;
     torque: string;
@@ -78,18 +60,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 119990,
     priceFormatted: 'R$ 119.990',
     image: '/cars/dolphin-mini.png',
-    paintProfile: {
-      mode: 'chromatic',
-      baseHue: 68,
-      hueRange: 42,
-      minSat: 0.26,
-      minChroma: 0.12,
-      baseLum: 0.58,
-      wheelBoxes: [
-        [0.51, 0.67, 0.1, 0.19],
-        [0.85, 0.61, 0.08, 0.16],
-      ],
-    },
     specs: {
       power: '75 cv',
       torque: '135 Nm',
@@ -112,10 +82,26 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Verde Sprout', hex: '#C7D96F' },
-      { name: 'Preto Polar', hex: '#181C22' },
-      { name: 'Branco Apricity', hex: '#F3F4F6' },
-      { name: 'Rosa Peach', hex: '#F2B5B5' },
+      {
+        name: 'Verde Sprout',
+        hex: '#C7D96F',
+        image: '/cars/colors/dolphin-mini/sprout-green.jpg',
+      },
+      {
+        name: 'Branco Apricity',
+        hex: '#F3F4F6',
+        image: '/cars/colors/dolphin-mini/apricity-white.jpg',
+      },
+      {
+        name: 'Azul Glacial',
+        hex: '#93C5FD',
+        image: '/cars/colors/dolphin-mini/glacier-blue.jpg',
+      },
+      {
+        name: 'Preto Obsidian',
+        hex: '#181C22',
+        image: '/cars/colors/dolphin-mini/obsidian-black.jpg',
+      },
     ],
     highlights: [
       'Economia de até 80% frente à gasolina em Rio Branco',
@@ -139,15 +125,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 149990,
     priceFormatted: 'R$ 149.990',
     image: '/cars/dolphin.png',
-    paintProfile: {
-      mode: 'light-neutral',
-      baseLum: 0.56,
-      wheelBoxes: [
-        [0.43, 0.69, 0.1, 0.19],
-        [0.87, 0.63, 0.08, 0.16],
-      ],
-      glassBox: [0.52, 0.31, 0.28, 0.13],
-    },
     specs: {
       power: '95 cv (GS) a 204 cv (Plus)',
       torque: '180 Nm a 310 Nm',
@@ -170,10 +147,36 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Cinza Coral', hex: '#8E98A6' },
-      { name: 'Rosa Afterglow', hex: '#E8A8B3' },
-      { name: 'Azul Surfing (Plus)', hex: '#2563EB' },
-      { name: 'Preto Delan', hex: '#16191F' },
+      {
+        name: 'Cinza Dolphin',
+        hex: '#8E98A6',
+        image: '/cars/colors/dolphin/dolphin-grey.jpg',
+      },
+      {
+        name: 'Branco Sand',
+        hex: '#EDEAE0',
+        image: '/cars/colors/dolphin/sand-white.jpg',
+      },
+      {
+        name: 'Preto Delan',
+        hex: '#16191F',
+        image: '/cars/colors/dolphin/delan-black.jpg',
+      },
+      {
+        name: 'Azul Surfing (Plus)',
+        hex: '#2563EB',
+        image: '/cars/colors/dolphin/surfing-blue-dolphin-grey.jpg',
+      },
+      {
+        name: 'Rosa Afterglow (Plus)',
+        hex: '#E8A8B3',
+        image: '/cars/colors/dolphin/afterglow-pink-dolphin-grey.jpg',
+      },
+      {
+        name: 'Azul Atlântida (SE)',
+        hex: '#2B5B8A',
+        image: '/cars/colors/dolphin/azul-atlantida.webp',
+      },
     ],
     highlights: [
       'Entre-eixos de 2,70 m com amplo espaço para pernas',
@@ -197,19 +200,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 182800,
     priceFormatted: 'R$ 182.800',
     image: '/cars/yuan-pro.webp',
-    paintProfile: {
-      mode: 'chromatic',
-      baseHue: 197,
-      hueRange: 38,
-      minSat: 0.36,
-      minChroma: 0.085,
-      baseLum: 0.23,
-      wheelBoxes: [
-        [0.56, 0.72, 0.11, 0.22],
-        [0.88, 0.65, 0.09, 0.19],
-      ],
-      glassBox: [0.56, 0.26, 0.26, 0.14],
-    },
     specs: {
       power: '177 cv',
       torque: '290 Nm',
@@ -227,11 +217,31 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Azul Petróleo', hex: '#0B4F6C' },
-      { name: 'Verde Malachite', hex: '#4D9A82' },
-      { name: 'Branco Time', hex: '#F1F3F5' },
-      { name: 'Cinza Time', hex: '#6E7781' },
-      { name: 'Rosa Peach', hex: '#E6B0AE' },
+      {
+        name: 'Azul Malachite',
+        hex: '#0B4F6C',
+        image: '/cars/colors/yuan-pro/malachite-darkcyan.jpg',
+      },
+      {
+        name: 'Branco Skiing',
+        hex: '#F1F3F5',
+        image: '/cars/colors/yuan-pro/skiing-white.jpg',
+      },
+      {
+        name: 'Cinza Time',
+        hex: '#6E7781',
+        image: '/cars/colors/yuan-pro/time-grey.jpg',
+      },
+      {
+        name: 'Verde Milky Gray',
+        hex: '#849B8E',
+        image: '/cars/colors/yuan-pro/milky-gray-green.jpg',
+      },
+      {
+        name: 'Preto Obsidian',
+        hex: '#14171D',
+        image: '/cars/colors/yuan-pro/obsidian-black.jpg',
+      },
     ],
     highlights: [
       'Estrutura Cell-to-Body (CTB) para máxima rigidez e conforto',
@@ -254,18 +264,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 235990,
     priceFormatted: 'R$ 235.990',
     image: '/cars/yuan-plus.png',
-    paintProfile: {
-      mode: 'chromatic',
-      baseHue: 204,
-      hueRange: 38,
-      minSat: 0.34,
-      minChroma: 0.13,
-      baseLum: 0.38,
-      wheelBoxes: [
-        [0.6, 0.67, 0.1, 0.19],
-        [0.83, 0.61, 0.08, 0.16],
-      ],
-    },
     specs: {
       power: '204 cv',
       torque: '310 Nm',
@@ -283,10 +281,21 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Azul Surfing', hex: '#0077C8' },
-      { name: 'Cinza Climbing', hex: '#6C757D' },
-      { name: 'Branco Skiing', hex: '#F5F7FA' },
-      { name: 'Vermelho Parkour', hex: '#B4232C' },
+      {
+        name: 'Preto Obsidian',
+        hex: '#14171D',
+        image: '/cars/colors/yuan-plus/obsidian-black.webp',
+      },
+      {
+        name: 'Cinza Time',
+        hex: '#6C757D',
+        image: '/cars/colors/yuan-plus/time-grey.webp',
+      },
+      {
+        name: 'Branco Skiing',
+        hex: '#F5F7FA',
+        image: '/cars/colors/yuan-plus/skiing-white.webp',
+      },
     ],
     highlights: [
       'Teto solar panorâmico com abertura elétrica',
@@ -311,19 +320,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 299800,
     priceFormatted: 'R$ 299.800',
     image: '/cars/seal.png',
-    paintProfile: {
-      mode: 'chromatic',
-      baseHue: 208,
-      hueRange: 40,
-      minSat: 0.16,
-      minChroma: 0.055,
-      baseLum: 0.46,
-      wheelBoxes: [
-        [0.52, 0.66, 0.1, 0.2],
-        [0.88, 0.61, 0.07, 0.17],
-      ],
-      glassBox: [0.54, 0.33, 0.26, 0.1],
-    },
     specs: {
       power: '531 cv',
       torque: '670 Nm',
@@ -341,10 +337,36 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Azul Atlantis', hex: '#5E7F9B' },
-      { name: 'Cinza Courchevel', hex: '#717B85' },
-      { name: 'Preto Cosmos', hex: '#15181E' },
-      { name: 'Branco Aurora', hex: '#F4F5F7' },
+      {
+        name: 'Cinza Atlantis',
+        hex: '#5E7F9B',
+        image: '/cars/colors/seal/atlantis-grey.jpg',
+      },
+      {
+        name: 'Preto Cosmos',
+        hex: '#15181E',
+        image: '/cars/colors/seal/cosmos-black.jpg',
+      },
+      {
+        name: 'Branco Bright',
+        hex: '#F4F5F7',
+        image: '/cars/colors/seal/bright-white.jpg',
+      },
+      {
+        name: 'Azul Glacial',
+        hex: '#89AFCB',
+        image: '/cars/colors/seal/glacier-blue.jpg',
+      },
+      {
+        name: 'Verde Courtyard',
+        hex: '#44635C',
+        image: '/cars/colors/seal/courtyard-green.jpg',
+      },
+      {
+        name: 'Cinza Rosemary',
+        hex: '#717B85',
+        image: '/cars/colors/seal/rosemary-grey.jpg',
+      },
     ],
     highlights: [
       'Desempenho de superesportivo por menos da metade do preço',
@@ -368,15 +390,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 339990,
     priceFormatted: 'R$ 339.990',
     image: '/cars/sealion-7.webp',
-    paintProfile: {
-      mode: 'dark-neutral',
-      baseLum: 0.22,
-      wheelBoxes: [
-        [0.53, 0.7, 0.11, 0.21],
-        [0.82, 0.67, 0.08, 0.17],
-      ],
-      glassBox: [0.55, 0.3, 0.25, 0.12],
-    },
     specs: {
       power: '531 cv',
       torque: '690 Nm',
@@ -394,10 +407,21 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Preto Cosmos', hex: '#181B22' },
-      { name: 'Azul Atlantis', hex: '#2B5B8A' },
-      { name: 'Cinza Indigo', hex: '#6D7787' },
-      { name: 'Branco Polar', hex: '#F2F4F7' },
+      {
+        name: 'Preto Obsidian',
+        hex: '#181B22',
+        image: '/cars/colors/sealion-7/obsidian-black.jpg',
+      },
+      {
+        name: 'Cinza Rosemary',
+        hex: '#6D7787',
+        image: '/cars/colors/sealion-7/rosemary-grey.jpg',
+      },
+      {
+        name: 'Branco Bright',
+        hex: '#F2F4F7',
+        image: '/cars/colors/sealion-7/bright-white.jpg',
+      },
     ],
     highlights: [
       'Aceleração de 0 a 100 km/h em apenas 4,5 segundos',
@@ -421,15 +445,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 536800,
     priceFormatted: 'R$ 536.800',
     image: '/cars/tan.png',
-    paintProfile: {
-      mode: 'dark-neutral',
-      baseLum: 0.2,
-      wheelBoxes: [
-        [0.45, 0.66, 0.11, 0.2],
-        [0.85, 0.6, 0.08, 0.16],
-      ],
-      glassBox: [0.54, 0.32, 0.26, 0.11],
-    },
     specs: {
       power: '517 cv',
       torque: '700 Nm',
@@ -447,10 +462,21 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Cinza Mountain', hex: '#262D3B' },
-      { name: 'Branco Snow', hex: '#F2F3F5' },
-      { name: 'Preto Silverstone', hex: '#111318' },
-      { name: 'Azul Deep', hex: '#1F4E79' },
+      {
+        name: 'Cinza Mountain',
+        hex: '#4A5260',
+        image: '/cars/colors/tan/mountain-grey.jpg',
+      },
+      {
+        name: 'Branco Snow',
+        hex: '#F2F3F5',
+        image: '/cars/colors/tan/snow-white.jpg',
+      },
+      {
+        name: 'Preto Silver Sand',
+        hex: '#14171D',
+        image: '/cars/colors/tan/silver-sand-black.jpg',
+      },
     ],
     highlights: [
       '7 lugares em couro Nappa com ventilação e massagem',
@@ -474,15 +500,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 559800,
     priceFormatted: 'R$ 559.800',
     image: '/cars/han.png',
-    paintProfile: {
-      mode: 'dark-neutral',
-      baseLum: 0.22,
-      wheelBoxes: [
-        [0.61, 0.65, 0.1, 0.2],
-        [0.88, 0.59, 0.08, 0.16],
-      ],
-      glassBox: [0.56, 0.29, 0.25, 0.11],
-    },
     specs: {
       power: '517 cv',
       torque: '700 Nm',
@@ -500,10 +517,9 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Preto Obsidian', hex: '#181B22' },
-      { name: 'Vermelho Emperor', hex: '#A61C24' },
-      { name: 'Cinza Time', hex: '#757E8A' },
-      { name: 'Branco Snow', hex: '#F3F4F6' },
+      { name: 'Preto Space', hex: '#181B22', image: '/cars/han.png' },
+      { name: 'Cinza Time', hex: '#757E8A', image: '/cars/han.png' },
+      { name: 'Branco Skiing', hex: '#F3F4F6', image: '/cars/han.png' },
     ],
     highlights: [
       'Aceleração de 0 a 100 km/h em 3,9 segundos',
@@ -527,15 +543,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 149990,
     priceFormatted: 'R$ 149.990',
     image: '/cars/king.png',
-    paintProfile: {
-      mode: 'light-neutral',
-      baseLum: 0.54,
-      wheelBoxes: [
-        [0.47, 0.68, 0.1, 0.19],
-        [0.89, 0.63, 0.08, 0.16],
-      ],
-      glassBox: [0.56, 0.32, 0.27, 0.11],
-    },
     specs: {
       power: '209 cv (GL) a 235 cv (GS)',
       torque: '316 Nm a 325 Nm',
@@ -559,10 +566,26 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Cinza Time', hex: '#7A828C' },
-      { name: 'Branco Snow', hex: '#F3F4F6' },
-      { name: 'Preto Cosmos', hex: '#171A21' },
-      { name: 'Azul Atlantis', hex: '#285178' },
+      {
+        name: 'Cinza Time',
+        hex: '#7A828C',
+        image: '/cars/colors/king/time-grey.jpg',
+      },
+      {
+        name: 'Branco Snow',
+        hex: '#F3F4F6',
+        image: '/cars/colors/king/snow-white.jpg',
+      },
+      {
+        name: 'Preto Cosmos',
+        hex: '#171A21',
+        image: '/cars/colors/king/cosmos-black.jpg',
+      },
+      {
+        name: 'Azul Inkstone',
+        hex: '#285178',
+        image: '/cars/colors/king/inkstone-blue.jpg',
+      },
     ],
     highlights: [
       'Faz mais de 25 km/l no ciclo urbano combinando elétrico + combustão',
@@ -586,19 +609,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 149990,
     priceFormatted: 'R$ 149.990',
     image: '/cars/atto-2.webp',
-    paintProfile: {
-      mode: 'chromatic',
-      baseHue: 199,
-      hueRange: 38,
-      minSat: 0.34,
-      minChroma: 0.1,
-      baseLum: 0.28,
-      wheelBoxes: [
-        [0.53, 0.7, 0.1, 0.21],
-        [0.85, 0.64, 0.08, 0.18],
-      ],
-      glassBox: [0.54, 0.26, 0.25, 0.13],
-    },
     specs: {
       power: '177 cv (GL) a 197 cv (GS)',
       torque: '300 Nm',
@@ -622,11 +632,26 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Azul Ocean', hex: '#105E82' },
-      { name: 'Verde Jade', hex: '#4F8C78' },
-      { name: 'Branco Polar', hex: '#F3F4F6' },
-      { name: 'Cinza Metálico', hex: '#667085' },
-      { name: 'Preto Noturno', hex: '#14171C' },
+      {
+        name: 'Azul Malachite',
+        hex: '#105E82',
+        image: '/cars/colors/atto-2/malachite-darkcyan.webp',
+      },
+      {
+        name: 'Branco Skiing',
+        hex: '#F3F4F6',
+        image: '/cars/colors/atto-2/skiing-white.webp',
+      },
+      {
+        name: 'Cinza Time',
+        hex: '#667085',
+        image: '/cars/colors/atto-2/time-grey.webp',
+      },
+      {
+        name: 'Preto Obsidian',
+        hex: '#14171C',
+        image: '/cars/colors/atto-2/obsidian-black.webp',
+      },
     ],
     highlights: [
       'Tecnologia Super Híbrida Flex adaptada ao combustível brasileiro',
@@ -650,19 +675,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 189800,
     priceFormatted: 'R$ 189.800',
     image: '/cars/song-pro.png',
-    paintProfile: {
-      mode: 'chromatic',
-      baseHue: 214,
-      hueRange: 38,
-      minSat: 0.22,
-      minChroma: 0.075,
-      baseLum: 0.35,
-      wheelBoxes: [
-        [0.41, 0.67, 0.1, 0.19],
-        [0.84, 0.61, 0.08, 0.16],
-      ],
-      glassBox: [0.54, 0.3, 0.25, 0.11],
-    },
     specs: {
       power: '223 cv (GL) a 235 cv (GS)',
       torque: '400 Nm a 420 Nm',
@@ -686,10 +698,26 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Azul Atlantis', hex: '#3B5B82' },
-      { name: 'Branco Snow', hex: '#F3F4F6' },
-      { name: 'Cinza Time', hex: '#6E7781' },
-      { name: 'Preto Delan', hex: '#14171D' },
+      {
+        name: 'Azul Atlântida',
+        hex: '#3B5B82',
+        image: '/cars/colors/song-pro/azul-atlantida.webp',
+      },
+      {
+        name: 'Branco Snow',
+        hex: '#F3F4F6',
+        image: '/cars/colors/song-pro/snow-white.webp',
+      },
+      {
+        name: 'Cinza Time',
+        hex: '#6E7781',
+        image: '/cars/colors/song-pro/time-grey.webp',
+      },
+      {
+        name: 'Preto Obsidian',
+        hex: '#14171D',
+        image: '/cars/colors/song-pro/obsidian-black.webp',
+      },
     ],
     highlights: [
       '4,73 metros de comprimento com porta-malas de 520 litros',
@@ -714,15 +742,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 239800,
     priceFormatted: 'R$ 239.800',
     image: '/cars/song-plus.webp',
-    paintProfile: {
-      mode: 'light-neutral',
-      baseLum: 0.76,
-      wheelBoxes: [
-        [0.54, 0.67, 0.1, 0.2],
-        [0.86, 0.61, 0.08, 0.17],
-      ],
-      glassBox: [0.54, 0.29, 0.26, 0.12],
-    },
     specs: {
       power: '235 cv (DM-i) a 324 cv (Premium AWD)',
       torque: '400 Nm a 570 Nm',
@@ -746,10 +765,26 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Branco Dome', hex: '#F3F5F8' },
-      { name: 'Cinza Time', hex: '#6C737E' },
-      { name: 'Azul Smoke', hex: '#3B668C' },
-      { name: 'Preto Delan', hex: '#14171D' },
+      {
+        name: 'Branco Snow',
+        hex: '#F3F5F8',
+        image: '/cars/colors/song-plus/snow-white.jpg',
+      },
+      {
+        name: 'Cinza Time',
+        hex: '#6C737E',
+        image: '/cars/colors/song-plus/time-grey.jpg',
+      },
+      {
+        name: 'Cinza Smoke',
+        hex: '#8C98A4',
+        image: '/cars/colors/song-plus/smoke-grey.jpg',
+      },
+      {
+        name: 'Preto Delan',
+        hex: '#14171D',
+        image: '/cars/colors/song-plus/delan-black.jpg',
+      },
     ],
     highlights: [
       'Vidros acústicos duplos, teto solar panorâmico e bancos ventilados',
@@ -774,15 +809,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 344990,
     priceFormatted: 'R$ 344.990',
     image: '/cars/shark.webp',
-    paintProfile: {
-      mode: 'light-neutral',
-      baseLum: 0.78,
-      wheelBoxes: [
-        [0.44, 0.67, 0.11, 0.21],
-        [0.89, 0.61, 0.09, 0.18],
-      ],
-      glassBox: [0.54, 0.26, 0.25, 0.12],
-    },
     specs: {
       power: '437 cv',
       torque: '650 Nm',
@@ -801,10 +827,21 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Branco Marmol', hex: '#F3F4F6' },
-      { name: 'Preto Pangea', hex: '#181B20' },
-      { name: 'Cinza Atlântico', hex: '#6C7A89' },
-      { name: 'Azul Deep', hex: '#24517A' },
+      {
+        name: 'Branco Pallas',
+        hex: '#F3F4F6',
+        image: '/cars/colors/shark/pallas-white.jpg',
+      },
+      {
+        name: 'Cinza Atlantis',
+        hex: '#3E5E7A',
+        image: '/cars/colors/shark/atlantis-grey.jpg',
+      },
+      {
+        name: 'Preto Obsidian',
+        hex: '#181B20',
+        image: '/cars/colors/shark/obsidian-black.jpg',
+      },
     ],
     highlights: [
       '437 cv de potência — acelera de 0 a 100 km/h em 5,7 segundos',
@@ -828,15 +865,6 @@ export const BYD_CARS: BydCarModel[] = [
     startingPrice: 399990,
     priceFormatted: 'R$ 399.990',
     image: '/cars/atto-8.webp',
-    paintProfile: {
-      mode: 'light-neutral',
-      baseLum: 0.7,
-      wheelBoxes: [
-        [0.44, 0.7, 0.11, 0.2],
-        [0.84, 0.65, 0.09, 0.17],
-      ],
-      glassBox: [0.53, 0.29, 0.27, 0.12],
-    },
     specs: {
       power: '488 cv',
       torque: '675 Nm',
@@ -855,10 +883,21 @@ export const BYD_CARS: BydCarModel[] = [
       },
     ],
     colors: [
-      { name: 'Cinza Titanium', hex: '#B8C2CC' },
-      { name: 'Preto Obsidian', hex: '#14171D' },
-      { name: 'Branco Polar', hex: '#F5F7FA' },
-      { name: 'Azul Ocean', hex: '#285580' },
+      {
+        name: 'Cinza Galaxy',
+        hex: '#69727D',
+        image: '/cars/colors/atto-8/galaxy-grey.webp',
+      },
+      {
+        name: 'Branco Snow',
+        hex: '#F5F7FA',
+        image: '/cars/colors/atto-8/snow-white.webp',
+      },
+      {
+        name: 'Preto Obsidian',
+        hex: '#14171D',
+        image: '/cars/colors/atto-8/obsidian-black.webp',
+      },
     ],
     highlights: [
       '111 km de autonomia puramente elétrica homologada pelo Inmetro',

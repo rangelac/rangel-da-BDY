@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Check, Eye, Fuel, GitCompare, MessageCircle, Zap } from 'lucide-react';
 import type { BydCarModel } from '../data/cars';
 import { buildWhatsAppUrl, handleWhatsAppLeadClick } from '../lib/whatsapp';
-import { ColoredCarImage } from './ColoredCarImage';
 
 interface CarCardProps {
   car: BydCarModel;
@@ -53,23 +52,25 @@ export function CarCard({
           <button
             type="button"
             onClick={() => onOpenDetails(car, selectedColorIdx)}
-            className="mt-3 flex h-44 w-full items-center justify-center overflow-hidden cursor-pointer"
+            className="mt-3 flex h-48 w-full items-center justify-center overflow-hidden rounded-2xl bg-[#D2D5D9] cursor-pointer"
             aria-label={`Ver detalhes de ${car.name}`}
           >
-            <ColoredCarImage
-              src={car.image}
+            <img
+              key={activeColor.image}
+              src={activeColor.image}
               alt={`${car.name} - ${activeColor.name}`}
-              colorHex={activeColor.hex}
-              isDefaultColor={selectedColorIdx === 0}
-              paintProfile={car.paintProfile}
               loading="lazy"
-              className="max-h-full w-auto object-contain transition-transform duration-500 group-hover:scale-105"
+              className={`h-full w-full transition-transform duration-500 group-hover:scale-105 ${
+                activeColor.image.includes('/colors/')
+                  ? 'object-cover object-center'
+                  : 'object-contain p-3'
+              }`}
             />
           </button>
 
           {/* Interactive color dots */}
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
               {car.colors.map((color, idx) => {
                 const isSelected = idx === selectedColorIdx;
                 return (
@@ -79,7 +80,7 @@ export function CarCard({
                     onClick={() => setSelectedColorIdx(idx)}
                     title={`Visualizar cor: ${color.name}`}
                     aria-label={`Selecionar cor ${color.name}`}
-                    className={`h-4 w-4 rounded-full border transition-transform cursor-pointer ${
+                    className={`h-4 w-4 shrink-0 rounded-full border transition-transform cursor-pointer ${
                       isSelected
                         ? 'scale-115 border-cyan-600 ring-2 ring-cyan-500/35'
                         : 'border-slate-300 hover:scale-110'
@@ -88,7 +89,7 @@ export function CarCard({
                   />
                 );
               })}
-              <span className="ml-1 text-[11px] font-semibold text-slate-600 truncate max-w-[110px]">
+              <span className="ml-1 text-[11px] font-semibold text-slate-600 truncate">
                 {activeColor.name}
               </span>
             </div>

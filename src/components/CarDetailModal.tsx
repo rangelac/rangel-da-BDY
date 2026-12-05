@@ -6,7 +6,6 @@ import {
   CreditCard,
   Gauge,
   MessageCircle,
-  Palette,
   RefreshCw,
   ShieldCheck,
   X,
@@ -15,7 +14,6 @@ import {
 import type { BydCarModel } from '../data/cars';
 import { SELLER } from '../config/seller';
 import { buildWhatsAppUrl, handleWhatsAppLeadClick } from '../lib/whatsapp';
-import { ColoredCarImage } from './ColoredCarImage';
 
 interface CarDetailModalProps {
   car: BydCarModel | null;
@@ -81,7 +79,7 @@ export function CarDetailModal({ car, initialColorIdx = 0, onClose }: CarDetailM
         </button>
 
         <div className="grid grid-cols-1 lg:grid-cols-12">
-          {/* Left: Dynamic colored car + color swatches + Acre pitch */}
+          {/* Left: Official BYD per-color photo + color swatches + Acre pitch */}
           <div className="lg:col-span-5 bg-gradient-to-b from-slate-100 to-slate-50 p-6 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-200">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -93,19 +91,16 @@ export function CarDetailModal({ car, initialColorIdx = 0, onClose }: CarDetailM
                 </span>
               </div>
 
-              <div className="relative my-5 flex h-56 items-center justify-center overflow-hidden rounded-2xl">
-                <div
-                  className="pointer-events-none absolute inset-x-6 bottom-4 h-20 rounded-full opacity-30 blur-2xl transition-colors duration-300"
-                  style={{ backgroundColor: activeColor.hex }}
-                />
-                <ColoredCarImage
-                  src={car.image}
+              <div className="relative my-5 flex h-56 items-center justify-center overflow-hidden rounded-2xl bg-[#D2D5D9] shadow-inner">
+                <img
+                  key={activeColor.image}
+                  src={activeColor.image}
                   alt={`${car.name} - ${activeColor.name}`}
-                  colorHex={activeColor.hex}
-                  isDefaultColor={selectedColorIdx === 0}
-                  paintProfile={car.paintProfile}
-                  loading="eager"
-                  className="relative z-10 max-h-full w-auto object-contain drop-shadow-xl"
+                  className={`h-full w-full ${
+                    activeColor.image.includes('/colors/')
+                      ? 'object-cover object-center'
+                      : 'object-contain p-4'
+                  }`}
                 />
               </div>
 
@@ -115,10 +110,12 @@ export function CarDetailModal({ car, initialColorIdx = 0, onClose }: CarDetailM
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                     Cor selecionada: <span className="text-slate-900">{activeColor.name}</span>
                   </p>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-cyan-700">
-                    <Palette className="h-3 w-3" />
-                    Simulação ilustrativa
-                  </span>
+                  {activeColor.image.includes('/colors/') && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
+                      <CheckCircle2 className="h-3 w-3" />
+                      Foto oficial BYD
+                    </span>
+                  )}
                 </div>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {car.colors.map((color, idx) => (
