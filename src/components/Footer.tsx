@@ -1,6 +1,8 @@
-import { Instagram, MessageCircle } from 'lucide-react';
+import { Instagram, MapPin, MessageCircle } from 'lucide-react';
 import { SELLER } from '../config/seller';
 import { MONTHLY_OFFER } from '../config/offers';
+import { BYD_CARS } from '../data/cars';
+import { ACRE_MUNICIPALITIES } from '../data/acreMunicipalities';
 import { buildWhatsAppUrl, handleWhatsAppLeadClick } from '../lib/whatsapp';
 
 export function Footer() {
@@ -10,7 +12,7 @@ export function Footer() {
 
   return (
     <footer className="bg-[#05080E] text-slate-400 border-t border-white/10 pb-24 md:pb-10">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-8 border-b border-white/10">
           <div>
             <p className="font-display text-xl font-extrabold text-white">
@@ -18,9 +20,9 @@ export function Footer() {
               <span className="text-cyan-400 font-semibold text-sm">• {SELLER.dealership}</span>
             </p>
             <p className="mt-1 text-xs text-slate-400 max-w-xl">
-              Portfólio pessoal de atendimento comercial de <strong>Rangel</strong>, consultor na
-              concessionária Raviera BYD Rio Branco – Acre. Atendimento para os 22 municípios do
-              estado.
+              Portfólio oficial de atendimento comercial de <strong>Rangel da BYD</strong>,
+              consultor especialista na concessionária Raviera BYD Rio Branco – Acre. Atendimento
+              VIP presencial e digital para os 22 municípios do estado.
             </p>
           </div>
 
@@ -53,7 +55,47 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[11px] leading-relaxed text-slate-500">
+        {/* Internal SEO Directory Links: 14 Models + 22 Acre Municipalities */}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 pb-8 border-b border-white/10 text-xs">
+          <div className="lg:col-span-5">
+            <h3 className="font-display text-xs font-bold uppercase tracking-wider text-cyan-300 mb-3">
+              Modelos BYD no Acre ({BYD_CARS.length})
+            </h3>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+              {BYD_CARS.map((car) => (
+                <li key={car.id}>
+                  <a
+                    href={`/modelos/${car.slug}/`}
+                    className="text-slate-400 hover:text-cyan-300 transition"
+                  >
+                    {car.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="lg:col-span-7">
+            <h3 className="font-display text-xs font-bold uppercase tracking-wider text-cyan-300 mb-3 inline-flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5" />
+              Atendimento BYD nos {ACRE_MUNICIPALITIES.length} Municípios do Acre
+            </h3>
+            <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-3 gap-y-1.5">
+              {ACRE_MUNICIPALITIES.map((city) => (
+                <li key={city.id}>
+                  <a
+                    href={`/cidades/${city.id}/`}
+                    className="text-slate-400 hover:text-cyan-300 transition"
+                  >
+                    BYD {city.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[11px] leading-relaxed text-slate-500">
           <p>
             © {new Date().getFullYear()} {SELLER.brandName} • {SELLER.address}.{' '}
             {MONTHLY_OFFER.validUntilText} Preços exibidos como referência inicial de mercado e
